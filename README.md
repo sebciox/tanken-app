@@ -24,6 +24,16 @@ Spritpreise in der Umgebung, ohne Werbung, Tracking oder Datensammelei.
 Der Schlüssel wird nur im Browser deines iPhones gespeichert, nicht im Code. Das
 Repository kann deshalb öffentlich sein.
 
+## Funktionen (Web-App)
+* **Übersicht:** günstigster Preis je Sorte im Umkreis, Liste sortierbar nach Preis oder Entfernung, Kartenansicht.
+* **Favoriten:** Lieblingssorte, Lieblingsorte (Schnellauswahl und Startort), Lieblingstankstellen (★) mit eigenem Reiter.
+* **Preisverlauf:** 7-Tage-Diagramm pro Tankstelle und Sorte, Tiefst-, Höchst- und Durchschnittspreis, Tabelle der Änderungen.
+* **Geschlossene Tankstellen:** zeigen den zuletzt bekannten Preis („gestern bis 22:00“) und die Spanne vom Vortag.
+* **Demo-Modus** ohne Schlüssel: echte Tankstellen aus OpenStreetMap, simulierte Preise (deutlich gekennzeichnet).
+
+Die kostenlose Tankerkönig-Schnittstelle liefert keinen Verlauf. Die App speichert deshalb jede
+abgerufene Preisänderung lokal auf dem Gerät (30 Tage).
+
 ## Datenschutz
 * Keine Werbung, keine Analyse, keine Cookies, keine nachgeladenen Fremd-Skripte.
 * Standort nur auf Knopfdruck, nicht gespeichert, vor dem Senden auf ca. 1 km gerundet.

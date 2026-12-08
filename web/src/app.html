@@ -19,176 +19,301 @@
 </style>
 <style>
 :root {
-  --bg: #f4f5f7; --card: #ffffff; --text: #16181d; --muted: #6b7280; --line: #e3e5ea;
+  --bg: #f4f5f7; --card: #ffffff; --text: #16181d; --muted: #6b7280; --line: #e3e5ea; --grid: #e9ebef;
   --accent: #0b6e4f; --accent-soft: #e0f2ec; --cheap: #12a150; --closed: #c2410c; --err: #b91c1c;
+  --demo-bg: #fff4d6; --demo-text: #7a4b00; --old: #8a909b;
   color-scheme: light dark;
 }
 @media (prefers-color-scheme: dark) {
-  :root { --bg: #0f1115; --card: #1a1d23; --text: #f1f3f6; --muted: #9aa1ad; --line: #2a2e36;
-          --accent: #34c38f; --accent-soft: #163a2d; --cheap: #34d27a; --closed: #fb923c; --err: #f87171; }
+  :root { --bg: #0f1115; --card: #1a1d23; --text: #f1f3f6; --muted: #9aa1ad; --line: #2a2e36; --grid: #262a31;
+          --accent: #34c38f; --accent-soft: #163a2d; --cheap: #34d27a; --closed: #fb923c; --err: #f87171;
+          --demo-bg: #3a2c0c; --demo-text: #ffd98a; --old: #7d8491; }
 }
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
 html, body { margin: 0; height: 100%; }
 body {
   font: 16px/1.35 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-  background: var(--bg); color: var(--text);
-  display: flex; flex-direction: column;
+  background: var(--bg); color: var(--text); display: flex; flex-direction: column;
   padding: env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left);
 }
-button, input { font: inherit; color: inherit; }
-header { display: flex; align-items: center; justify-content: space-between; padding: 10px 14px 4px; }
-header h1 { font-size: 20px; margin: 0; letter-spacing: -0.01em; }
-.icon-btn { background: none; border: 0; padding: 8px; border-radius: 10px; cursor: pointer; color: var(--accent); }
+button, input, select { font: inherit; color: inherit; }
+a { color: var(--accent); }
+[hidden] { display: none !important; }
+
+/* Kopf */
+header { padding: 8px 14px 8px; display: grid; gap: 8px; }
+.titlebar { display: flex; align-items: center; justify-content: space-between; min-height: 40px; }
+.titlebar h1 { font-size: 20px; margin: 0; letter-spacing: -0.01em; }
+.icon-btn { background: none; border: 0; padding: 8px; border-radius: 10px; cursor: pointer; color: var(--accent); min-width: 40px; }
 .icon-btn svg { width: 24px; height: 24px; display: block; }
-.controls { padding: 6px 14px 10px; display: grid; gap: 10px; }
 .seg { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; background: var(--line); border-radius: 10px; padding: 2px; }
 .seg button { border: 0; background: none; padding: 7px 4px; border-radius: 8px; font-size: 14px; font-weight: 600; cursor: pointer; color: var(--muted); }
 .seg button[aria-pressed="true"] { background: var(--card); color: var(--text); box-shadow: 0 1px 3px rgba(0,0,0,.15); }
+.seg.small button { padding: 4px; font-size: 13px; }
+.sortrow { display: flex; align-items: center; gap: 10px; font-size: 13px; color: var(--muted); }
+.sortrow .seg { flex: 1; }
+.demo-banner { background: var(--demo-bg); color: var(--demo-text); font-size: 13px; padding: 7px 14px; }
+.demo-banner a { color: inherit; font-weight: 700; }
+
+/* Seiten */
+main { flex: 1; position: relative; overflow: hidden; border-top: 1px solid var(--line); }
+.page { position: absolute; inset: 0; display: flex; flex-direction: column; }
+.scroll { flex: 1; overflow-y: auto; -webkit-overflow-scrolling: touch; position: relative; }
+.near-top { padding: 10px 14px 6px; display: grid; gap: 8px; }
 .search { display: flex; gap: 8px; }
 .search form { flex: 1; display: flex; align-items: center; gap: 6px; background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 0 10px; }
 .search input { flex: 1; border: 0; background: none; padding: 10px 0; outline: none; min-width: 0; font-size: 16px; }
 .search .locate { background: var(--accent-soft); border: 0; border-radius: 10px; padding: 0 12px; color: var(--accent); cursor: pointer; }
 .search .locate svg { width: 22px; height: 22px; display: block; }
-.info { display: flex; justify-content: space-between; gap: 8px; font-size: 13px; color: var(--muted); min-height: 18px; }
+.chips { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; }
+.chips:empty { display: none; }
+.chip { flex: none; border: 1px solid var(--line); background: var(--card); border-radius: 999px; padding: 5px 11px; font-size: 14px; cursor: pointer; white-space: nowrap; }
+.chip.on { background: var(--accent); border-color: var(--accent); color: #fff; }
+.chip.add { color: var(--accent); border-style: dashed; }
+.info { display: flex; justify-content: space-between; gap: 8px; font-size: 13px; color: var(--muted); }
 .info span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-main { flex: 1; position: relative; overflow: hidden; border-top: 1px solid var(--line); }
-#list { position: absolute; inset: 0; overflow-y: auto; -webkit-overflow-scrolling: touch; }
-#map { position: absolute; inset: 0; display: none; }
-body.show-map #map { display: block; }
-body.show-map #list { display: none; }
-.row { display: flex; align-items: center; gap: 14px; padding: 12px 14px; border-bottom: 1px solid var(--line); background: var(--card); width: 100%; border-left: 0; border-right: 0; border-top: 0; text-align: left; cursor: pointer; }
+.near-body { flex: 1; position: relative; border-top: 1px solid var(--line); }
+#map { position: absolute; inset: 0; }
+
+/* Übersicht: günstigste je Sorte */
+.tiles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; padding: 10px 14px; }
+.tile { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 8px 10px; text-align: left; cursor: pointer; min-width: 0; }
+.tile.on { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
+.tile .k { font-size: 12px; color: var(--muted); font-weight: 600; }
+.tile .v { font-size: 19px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.tile .v sup { font-size: 11px; }
+.tile .s { font-size: 11px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* Liste */
+.row { display: flex; align-items: center; gap: 12px; padding: 11px 6px 11px 14px; border-bottom: 1px solid var(--line); background: var(--card); cursor: pointer; }
 .row:active { background: var(--accent-soft); }
-.price { width: 92px; flex: none; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.price { width: 90px; flex: none; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .price b { font-size: 24px; letter-spacing: -0.02em; }
 .price sup { font-size: 13px; font-weight: 700; }
 .price small { font-size: 12px; color: var(--muted); margin-left: 2px; }
 .price.cheap { color: var(--cheap); }
+.price.old { color: var(--old); }
+.price.old b { font-size: 20px; }
+.price .was { font-size: 11px; color: var(--muted); }
 .price.none { color: var(--muted); font-size: 24px; }
 .meta { min-width: 0; flex: 1; }
 .meta .name { font-weight: 650; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.meta .addr { font-size: 14px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.meta .sub { font-size: 12px; margin-top: 2px; display: flex; gap: 8px; }
+.meta .addr, .meta .others { font-size: 13px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.meta .sub { font-size: 12px; margin-top: 1px; display: flex; gap: 8px; }
 .open { color: var(--cheap); } .closed { color: var(--closed); }
-.empty { padding: 40px 28px; text-align: center; color: var(--muted); }
+.star { background: none; border: 0; font-size: 24px; line-height: 1; padding: 8px; cursor: pointer; color: var(--muted); }
+.star.on { color: #e3a008; }
+.listnote { font-size: 11px; color: var(--muted); text-align: center; padding: 10px 14px 18px; }
+.listnote a { color: inherit; }
+.empty { padding: 36px 28px; text-align: center; color: var(--muted); }
 .empty h2 { color: var(--text); font-size: 19px; margin: 10px 0 6px; }
 .empty .big { font-size: 42px; }
-.btn { display: inline-block; margin-top: 14px; background: var(--accent); color: #fff; border: 0; border-radius: 10px; padding: 10px 18px; font-weight: 600; cursor: pointer; text-decoration: none; }
+.btn { display: inline-block; margin-top: 14px; background: var(--accent); color: #fff; border: 0; border-radius: 10px; padding: 10px 18px; font-weight: 600; cursor: pointer; text-decoration: none; text-align: center; }
+.btn.secondary { background: var(--card); color: var(--accent); border: 1px solid var(--line); }
+.btn.danger { background: var(--card); color: var(--err); border: 1px solid var(--line); }
 .banner { position: absolute; left: 12px; right: 12px; top: 10px; z-index: 1000; background: var(--err); color: #fff; border-radius: 10px; padding: 10px 12px; font-size: 14px; display: none; }
 .banner.on { display: block; }
-.spinner { position: absolute; top: 50px; left: 50%; margin-left: -18px; z-index: 1000; width: 36px; height: 36px; border-radius: 50%; border: 4px solid var(--line); border-top-color: var(--accent); animation: spin .8s linear infinite; display: none; }
+.spinner { position: absolute; top: 60px; left: 50%; margin-left: -18px; z-index: 1000; width: 36px; height: 36px; border-radius: 50%; border: 4px solid var(--line); border-top-color: var(--accent); animation: spin .8s linear infinite; display: none; }
 .spinner.on { display: block; }
 @keyframes spin { to { transform: rotate(360deg); } }
-footer { font-size: 11px; color: var(--muted); text-align: center; padding: 6px 10px calc(6px + env(safe-area-inset-bottom)); border-top: 1px solid var(--line); }
-footer a { color: inherit; }
+
 /* Karten-Marker */
 .pm { background: #2563eb; color: #fff; font: 700 13px/1 -apple-system, "Segoe UI", sans-serif; font-variant-numeric: tabular-nums; padding: 5px 7px; border-radius: 8px; white-space: nowrap; box-shadow: 0 1px 4px rgba(0,0,0,.35); transform: translate(-50%, -100%); position: absolute; }
-.pm.cheap { background: #12a150; z-index: 10; }
+.pm.cheap { background: #12a150; }
 .pm.closed { background: #6b7280; }
-.leaflet-div-icon { background: none; border: 0; }
+.pm.fav::after { content: "★"; margin-left: 3px; color: #ffd34d; }
 .leaflet-container { background: var(--bg); }
-/* Dialoge */
-dialog { border: 0; border-radius: 16px; padding: 0; width: min(560px, 100vw - 20px); max-height: calc(100vh - 40px); background: var(--bg); color: var(--text); }
-dialog::backdrop { background: rgba(0,0,0,.45); }
-.dlg-head { display: flex; justify-content: space-between; align-items: center; padding: 14px 16px; position: sticky; top: 0; background: var(--bg); }
-.dlg-head h2 { margin: 0; font-size: 18px; }
-.dlg-head button { background: none; border: 0; color: var(--accent); font-weight: 700; cursor: pointer; font-size: 16px; }
-.dlg-body { padding: 0 16px 18px; }
-fieldset { border: 0; background: var(--card); border-radius: 12px; padding: 12px 14px; margin: 0 0 6px; }
-legend { font-size: 13px; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); padding: 10px 0 4px; float: left; width: 100%; }
-fieldset > *:not(legend) { clear: both; }
-.hint { font-size: 13px; color: var(--muted); margin: 6px 2px 14px; }
+
+/* Einstellungen */
+.settings { padding: 4px 14px 30px; }
+.settings h2 { font-size: 13px; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); margin: 18px 4px 6px; font-weight: 600; }
+.card { background: var(--card); border-radius: 12px; padding: 4px 14px; }
+.card > .item { padding: 10px 0; border-bottom: 1px solid var(--line); }
+.card > .item:last-child { border-bottom: 0; }
+.item.flex { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+.item .sm { font-size: 12px; color: var(--muted); }
+.item input[type=checkbox] { width: 22px; height: 22px; accent-color: var(--accent); flex: none; }
+.item select { border: 1px solid var(--line); background: var(--bg); border-radius: 8px; padding: 6px 8px; max-width: 55%; }
 .field { display: flex; gap: 8px; align-items: center; }
-.field input[type=text], .field input[type=password] { flex: 1; border: 1px solid var(--line); background: var(--bg); border-radius: 8px; padding: 9px 10px; font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 14px; min-width: 0; }
-.toggle { display: flex; justify-content: space-between; align-items: center; padding: 6px 0; gap: 12px; }
-.toggle input { width: 22px; height: 22px; accent-color: var(--accent); }
+.field input { flex: 1; border: 1px solid var(--line); background: var(--bg); border-radius: 8px; padding: 9px 10px; font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 14px; min-width: 0; }
 input[type=range] { width: 100%; accent-color: var(--accent); }
-a { color: var(--accent); }
-.sheet .dlg-body a.btn { display: block; text-align: center; margin-top: 10px; }
+.hint { font-size: 13px; color: var(--muted); margin: 6px 4px 0; }
+.del { background: none; border: 0; color: var(--err); font-size: 20px; cursor: pointer; padding: 4px 8px; }
+.tag { font-size: 11px; background: var(--demo-bg); color: var(--demo-text); border-radius: 6px; padding: 1px 6px; margin-left: 4px; }
+.muted-empty { color: var(--muted); font-size: 14px; }
+
+/* Tab-Leiste */
+.tabbar { display: grid; grid-template-columns: repeat(3, 1fr); border-top: 1px solid var(--line); background: var(--card); padding-bottom: env(safe-area-inset-bottom); }
+.tabbar button { background: none; border: 0; padding: 7px 0 6px; display: grid; justify-items: center; gap: 2px; font-size: 11px; color: var(--muted); cursor: pointer; }
+.tabbar button svg { width: 24px; height: 24px; }
+.tabbar button[aria-current="page"] { color: var(--accent); font-weight: 600; }
+
+/* Detail-Dialog */
+dialog { border: 0; border-radius: 16px; padding: 0; width: min(560px, 100vw - 16px); max-height: calc(100vh - 30px); background: var(--bg); color: var(--text); }
+dialog::backdrop { background: rgba(0,0,0,.45); }
+.dlg-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 12px 14px; position: sticky; top: 0; background: var(--bg); z-index: 2; }
+.dlg-head h2 { margin: 0; font-size: 18px; flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dlg-head .close { background: none; border: 0; color: var(--accent); font-weight: 700; cursor: pointer; font-size: 16px; }
+.dlg-body { padding: 0 14px 16px; }
+table.prices { width: 100%; border-collapse: collapse; background: var(--card); border-radius: 12px; overflow: hidden; font-variant-numeric: tabular-nums; }
+table.prices th, table.prices td { padding: 9px 10px; text-align: left; border-bottom: 1px solid var(--line); font-size: 14px; vertical-align: top; }
+table.prices th { font-size: 12px; color: var(--muted); font-weight: 600; }
+table.prices tr:last-child td { border-bottom: 0; }
+table.prices td.now b { font-size: 17px; }
+table.prices .old { color: var(--old); }
+table.prices .sm { display: block; font-size: 11px; color: var(--muted); }
+.chartbox { background: var(--card); border-radius: 12px; padding: 10px 10px 8px; margin-top: 12px; }
+.chartbox h3 { font-size: 14px; margin: 0 0 8px; display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.chartwrap { position: relative; touch-action: pan-y; }
+.chartwrap svg { width: 100%; height: auto; display: block; }
+.chartwrap .tip { position: absolute; top: 0; transform: translateX(-50%); background: var(--text); color: var(--bg); font-size: 12px; padding: 3px 7px; border-radius: 6px; white-space: nowrap; pointer-events: none; display: none; font-variant-numeric: tabular-nums; }
+.chart-axis { fill: var(--muted); font-size: 10px; font-family: -apple-system, "Segoe UI", sans-serif; }
+.chart-grid { stroke: var(--grid); stroke-width: 1; }
+.chart-line { fill: none; stroke: var(--accent); stroke-width: 2; stroke-linejoin: round; }
+.chart-dot { fill: var(--accent); stroke: var(--card); stroke-width: 2; }
+.chart-label { fill: var(--text); font-size: 10px; font-weight: 600; font-family: -apple-system, "Segoe UI", sans-serif; }
+.stats { font-size: 13px; color: var(--muted); margin-top: 6px; }
+.changes { margin-top: 8px; font-size: 13px; font-variant-numeric: tabular-nums; }
+.changes summary { cursor: pointer; color: var(--accent); }
+.changes table { width: 100%; border-collapse: collapse; margin-top: 4px; }
+.changes td { padding: 3px 0; border-bottom: 1px solid var(--line); }
+.changes td:last-child { text-align: right; }
+.nochart { font-size: 13px; color: var(--muted); padding: 14px 4px; }
+.demo-note { font-size: 12px; color: var(--demo-text); background: var(--demo-bg); border-radius: 8px; padding: 6px 8px; margin-top: 8px; }
 </style>
 </head>
 <body>
 <header>
-  <button class="icon-btn" id="btnSettings" aria-label="Einstellungen">
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
-  </button>
-  <h1>⛽ SpritCheck</h1>
-  <button class="icon-btn" id="btnView" aria-label="Karte">
-    <svg id="icoMap" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="1 6 1 22 8 18 16 22 23 18 23 2 16 6 8 2 1 6"/><line x1="8" y1="2" x2="8" y2="18"/><line x1="16" y1="6" x2="16" y2="22"/></svg>
-    <svg id="icoList" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" style="display:none"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><circle cx="3.5" cy="6" r="1"/><circle cx="3.5" cy="12" r="1"/><circle cx="3.5" cy="18" r="1"/></svg>
-  </button>
-</header>
-
-<div class="controls">
-  <div class="seg" id="fuelSeg" role="group" aria-label="Spritsorte">
-    <button data-fuel="e5">Super E5</button>
-    <button data-fuel="e10">Super E10</button>
-    <button data-fuel="diesel">Diesel</button>
-  </div>
-  <div class="search">
-    <form id="searchForm" role="search">
-      <span aria-hidden="true">🔍</span>
-      <input id="q" type="search" enterkeyhint="search" autocomplete="off" autocorrect="off" placeholder="PLZ, Ort oder Adresse">
-    </form>
-    <button class="locate" id="btnLocate" aria-label="Aktuellen Standort verwenden">
-      <svg viewBox="0 0 24 24" fill="currentColor"><path d="M21 3 3 10.53v.98l6.84 2.65L12.48 21h.98L21 3z"/></svg>
+  <div class="titlebar">
+    <span style="width:40px"></span>
+    <h1>⛽ SpritCheck</h1>
+    <button class="icon-btn" id="btnView" aria-label="Karte">
+      <svg id="icoMap" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="1 6 1 22 8 18 16 22 23 18 23 2 16 6 8 2 1 6"/><line x1="8" y1="2" x2="8" y2="18"/><line x1="16" y1="6" x2="16" y2="22"/></svg>
+      <svg id="icoList" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" hidden><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><circle cx="3.5" cy="6" r="1"/><circle cx="3.5" cy="12" r="1"/><circle cx="3.5" cy="18" r="1"/></svg>
     </button>
   </div>
-  <div class="info"><span id="infoPlace"></span><span id="infoMeta"></span></div>
+  <div id="headControls" style="display:grid;gap:8px">
+    <div class="seg fuelSeg" role="group" aria-label="Spritsorte">
+      <button data-fuel="e5">Super E5</button><button data-fuel="e10">Super E10</button><button data-fuel="diesel">Diesel</button>
+    </div>
+    <div class="sortrow">Sortieren
+      <div class="seg small" id="sortSeg" role="group" aria-label="Sortierung">
+        <button data-sort="price">nach Preis</button><button data-sort="dist">nach Entfernung</button>
+      </div>
+    </div>
+  </div>
+</header>
+<div class="demo-banner" id="demoBanner" hidden>
+  <b>Demo-Modus:</b> echte Tankstellen aus OpenStreetMap, <b>Preise und Verlauf simuliert</b>. <a href="#" data-goto="settings">Schlüssel eintragen</a>
 </div>
 
 <main>
   <div class="banner" id="banner" role="alert"></div>
   <div class="spinner" id="spinner" aria-label="Lädt"></div>
-  <div id="list"></div>
-  <div id="map"></div>
+
+  <!-- Übersicht -->
+  <section class="page" id="pageNear">
+    <div class="near-top">
+      <div class="search">
+        <form id="searchForm" role="search">
+          <span aria-hidden="true">🔍</span>
+          <input id="q" type="search" enterkeyhint="search" autocomplete="off" autocorrect="off" placeholder="PLZ, Ort oder Adresse">
+        </form>
+        <button class="locate" id="btnLocate" aria-label="Aktuellen Standort verwenden">
+          <svg viewBox="0 0 24 24" fill="currentColor"><path d="M21 3 3 10.53v.98l6.84 2.65L12.48 21h.98L21 3z"/></svg>
+        </button>
+      </div>
+      <div class="chips" id="chips"></div>
+      <div class="info"><span id="infoPlace"></span><span id="infoMeta"></span></div>
+    </div>
+    <div class="near-body">
+      <div class="scroll" id="nearList" style="position:absolute;inset:0"></div>
+      <div id="map" hidden></div>
+    </div>
+  </section>
+
+  <!-- Favoriten -->
+  <section class="page" id="pageFavs" hidden>
+    <div class="scroll" id="favListView"></div>
+  </section>
+
+  <!-- Einstellungen -->
+  <section class="page" id="pageSettings" hidden>
+    <div class="scroll settings">
+      <h2>Datenquelle</h2>
+      <div class="card">
+        <div class="item">
+          <div style="margin-bottom:6px">Tankerkönig-API-Schlüssel</div>
+          <div class="field">
+            <input id="apiKey" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="noch keiner – Demo-Modus">
+            <button class="icon-btn" id="btnShowKey" type="button" aria-label="Schlüssel anzeigen">👁</button>
+          </div>
+          <a class="btn secondary" style="display:block" href="https://onboarding.tankerkoenig.de" target="_blank" rel="noopener">Kostenlosen Schlüssel beantragen</a>
+        </div>
+        <label class="item flex"><span>Demo-Modus erzwingen<div class="sm">Simulierte Preise, auch wenn ein Schlüssel eingetragen ist</div></span><input id="demo" type="checkbox"></label>
+      </div>
+      <p class="hint" id="modeNote"></p>
+
+      <h2>Favoriten</h2>
+      <div class="card">
+        <div class="item">
+          <div style="margin-bottom:6px">Lieblingssorte</div>
+          <div class="seg fuelSeg" role="group" aria-label="Lieblingssorte">
+            <button data-fuel="e5">Super E5</button><button data-fuel="e10">Super E10</button><button data-fuel="diesel">Diesel</button>
+          </div>
+        </div>
+        <div class="item">
+          <label>Umkreis: <b id="radiusLabel">5</b> km<input id="radius" type="range" min="1" max="25" step="1"></label>
+        </div>
+        <label class="item flex"><span>Nur geöffnete Tankstellen</span><input id="onlyOpen" type="checkbox"></label>
+        <label class="item flex"><span>Beim Start anzeigen</span><select id="startMode"></select></label>
+      </div>
+
+      <h2>Lieblingsorte</h2>
+      <div class="card" id="placeList"></div>
+      <p class="hint">Neue Orte merkst du dir in der Übersicht über „＋ Ort merken“.</p>
+
+      <h2>Lieblingstankstellen</h2>
+      <div class="card" id="favSettingsList"></div>
+      <p class="hint">Tippe in der Liste oder im Detail auf ☆, um eine Tankstelle zu merken.</p>
+
+      <h2>Preisverlauf</h2>
+      <div class="card">
+        <div class="item">
+          <div class="sm" id="historyInfo"></div>
+          <button class="btn danger" id="btnClearHistory" type="button">Verlauf löschen</button>
+        </div>
+      </div>
+      <p class="hint">Die kostenlose Preis-Schnittstelle liefert keinen Verlauf. Die App speichert deshalb jede abgerufene Preisänderung auf diesem Gerät (30 Tage). Je öfter du die App öffnest, desto vollständiger wird der Verlauf.</p>
+
+      <h2>Datenschutz</h2>
+      <div class="card">
+        <label class="item flex"><span>Standort vor dem Senden auf ca. 1 km runden</span><input id="roundCoords" type="checkbox"></label>
+      </div>
+      <p class="hint">Keine Werbung, kein Tracking, keine Cookies, keine Fremd-Skripte. Alle Einstellungen, Favoriten und der Verlauf bleiben auf diesem Gerät. Die App spricht nur mit Tankerkönig (Preise), overpass-api.de (Tankstellen im Demo-Modus), tile.openstreetmap.org (Karte) und nominatim.openstreetmap.org (Ortssuche). Der Standort wird nur auf Knopfdruck abgefragt.</p>
+
+      <h2>Quellen</h2>
+      <div class="card">
+        <div class="item"><a href="https://creativecommons.tankerkoenig.de" target="_blank" rel="noopener">Preise: MTS-K via Tankerkönig (CC BY 4.0)</a></div>
+        <div class="item"><a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">Tankstellen, Karte, Ortssuche: © OpenStreetMap-Mitwirkende (ODbL)</a></div>
+      </div>
+    </div>
+  </section>
 </main>
 
-<footer>
-  Preise: <a href="https://creativecommons.tankerkoenig.de" target="_blank" rel="noopener">MTS-K via Tankerkönig</a> (CC BY 4.0) ·
-  Karte: © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap-Mitwirkende</a>
-</footer>
+<nav class="tabbar" aria-label="Bereiche">
+  <button data-tab="near"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21V5a2 2 0 0 1 2-2h7a2 2 0 0 1 2 2v16"/><path d="M2 21h13"/><path d="M14 10h2a2 2 0 0 1 2 2v4a1.5 1.5 0 0 0 3 0V8l-3-3"/><rect x="6" y="6" width="5" height="4" rx="1"/></svg>Übersicht</button>
+  <button data-tab="favs"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><polygon points="12 2.5 15 8.8 21.8 9.7 16.9 14.4 18.1 21.2 12 17.9 5.9 21.2 7.1 14.4 2.2 9.7 9 8.8"/></svg>Favoriten</button>
+  <button data-tab="settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.830l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>Einstellungen</button>
+</nav>
 
-<dialog id="dlgSettings">
-  <div class="dlg-head"><h2>Einstellungen</h2><button id="btnCloseSettings">Fertig</button></div>
-  <div class="dlg-body">
-    <fieldset>
-      <legend>Tankerkönig-Schlüssel</legend>
-      <div class="field">
-        <input id="apiKey" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx">
-        <button class="icon-btn" id="btnShowKey" type="button" aria-label="Schlüssel anzeigen">👁</button>
-      </div>
-      <a class="btn" href="https://onboarding.tankerkoenig.de" target="_blank" rel="noopener">Kostenlosen Schlüssel beantragen</a>
-    </fieldset>
-    <p class="hint">Alle Tankstellen in Deutschland müssen ihre Preise an die Markttransparenzstelle (Bundeskartellamt) melden. Tankerkönig gibt diese Daten frei weiter. Der Schlüssel wird nur in diesem Browser auf deinem Gerät gespeichert.</p>
-
-    <fieldset>
-      <legend>Suche</legend>
-      <label>Umkreis: <b id="radiusLabel">5</b> km
-        <input id="radius" type="range" min="1" max="25" step="1">
-      </label>
-      <label class="toggle">Nur geöffnete Tankstellen <input id="onlyOpen" type="checkbox"></label>
-    </fieldset>
-
-    <fieldset>
-      <legend>Datenschutz</legend>
-      <label class="toggle">Standort vor dem Senden auf ca. 1 km runden <input id="roundCoords" type="checkbox"></label>
-    </fieldset>
-    <p class="hint">
-      Keine Werbung, kein Tracking, keine Cookies, keine Fremd-Skripte. Die App spricht nur mit
-      Tankerkönig (Preise), tile.openstreetmap.org (Kartenbilder) und nominatim.openstreetmap.org (nur bei Ortssuche).
-      Der Standort wird nur beim Tippen auf den Standort-Knopf abgefragt und nicht gespeichert; Entfernungen werden auf dem Gerät berechnet.
-    </p>
+<dialog id="dlgStation">
+  <div class="dlg-head">
+    <button class="star" id="stStar" aria-label="Favorit">☆</button>
+    <h2 id="stTitle"></h2>
+    <button class="close" id="btnCloseStation">Schließen</button>
   </div>
-</dialog>
-
-<dialog id="dlgStation" class="sheet">
-  <div class="dlg-head"><h2 id="stTitle"></h2><button id="btnCloseStation">Schließen</button></div>
-  <div class="dlg-body">
-    <div id="stAddr" class="hint" style="margin-top:0"></div>
-    <div id="stPrices"></div>
-    <a class="btn" id="stApple" target="_blank" rel="noopener">Route in Apple Karten</a>
-    <a class="btn" id="stOsm" target="_blank" rel="noopener" style="background:var(--card);color:var(--accent)">Auf OpenStreetMap ansehen</a>
-  </div>
+  <div class="dlg-body" id="stBody"></div>
 </dialog>
 
 <script>
@@ -197,73 +322,258 @@ a { color: var(--accent); }
 <script>
 "use strict";
 (() => {
-  const API = "https://creativecommons.tankerkoenig.de/json/list.php";
+  const API = "https://creativecommons.tankerkoenig.de/json/";
+  const OVERPASS = "https://overpass-api.de/api/interpreter";
   const NOMINATIM = "https://nominatim.openstreetmap.org/search";
   const FUELS = { e5: "Super E5", e10: "Super E10", diesel: "Diesel" };
+  const FUEL_SHORT = { e5: "E5", e10: "E10", diesel: "Diesel" };
+  const HOUR = 3600000, DAY = 86400000;
   const $ = (id) => document.getElementById(id);
 
-  // ---------- Einstellungen (nur lokal im Browser) ----------
+  // ================= Speicher (nur lokal auf dem Gerät) =================
   const store = {
     get(k, d) { try { const v = localStorage.getItem("sc." + k); return v === null ? d : JSON.parse(v); } catch { return d; } },
-    set(k, v) { try { localStorage.setItem("sc." + k, JSON.stringify(v)); } catch {} },
+    set(k, v) { try { localStorage.setItem("sc." + k, JSON.stringify(v)); return true; } catch { return false; } },
   };
-  const state = {
-    apiKey: store.get("apiKey", ""),
-    fuel: store.get("fuel", "e10"),
-    radius: store.get("radius", 5),
-    onlyOpen: store.get("onlyOpen", true),
-    roundCoords: store.get("roundCoords", true),
-    center: null, centerLabel: "", stations: [], lastUpdate: null,
-    lastKey: null, loading: false, view: "list",
-  };
+  const S = Object.assign({
+    apiKey: store.get("apiKey", ""), fuel: store.get("fuel", "e10"), radius: store.get("radius", 5),
+    onlyOpen: false, roundCoords: store.get("roundCoords", true),
+    sort: "price", startMode: "none", demo: false,
+  }, store.get("settings", {}));
+  const saveS = () => store.set("settings", S);
+  let places = store.get("places", []);       // [{id, name, lat, lng}]
+  let favs = store.get("favs", {});           // {stationId: Stammdaten}
+  let H = store.get("history", {});           // {stationId: {e5: [[zeit, preis|null], …]}}
 
-  // ---------- Hilfsfunktionen ----------
+  const R = { center: null, centerLabel: "", stations: [], lastUpdate: 0, lastKey: null,
+              favStations: null, favUpdate: 0, tab: "near", nearView: "list", busy: 0 };
+  const isDemo = () => S.demo || !S.apiKey.trim();
+
+  // ================= Hilfsfunktionen =================
   const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const titleCase = (s) => String(s || "").toLowerCase().replace(/(^|[\s\-(\/])(\p{L})/gu, (m, a, b) => a + b.toUpperCase());
-  const priceOf = (s, fuel = state.fuel) => (typeof s[fuel] === "number" && s[fuel] > 0 ? s[fuel] : null);
-  function priceParts(p) { const t = p.toFixed(3).replace(".", ","); return [t.slice(0, -1), t.slice(-1)]; }
-  const priceShort = (p) => (p == null ? "–" : priceParts(p).join(""));
+  const priceParts = (p) => { const t = p.toFixed(3).replace(".", ","); return [t.slice(0, -1), t.slice(-1)]; };
+  const priceShort = (p) => (p == null ? "–" : p.toFixed(3).replace(".", ","));
+  const priceHTML = (p) => { const [m, t] = priceParts(p); return `${m}<sup>${t}</sup>`; };
+  const startOfDay = (t) => { const d = new Date(t); d.setHours(0, 0, 0, 0); return d.getTime(); };
+  const hhmm = (t) => new Date(t).toLocaleTimeString("de-DE", { hour: "2-digit", minute: "2-digit" });
+  const wd = (t) => new Date(t).toLocaleDateString("de-DE", { weekday: "short" }).replace(".", "");
+  function relDay(t) {
+    const d0 = startOfDay(Date.now());
+    if (t >= d0) return "heute " + hhmm(t);
+    if (t >= d0 - DAY) return "gestern " + hhmm(t);
+    return new Date(t).toLocaleDateString("de-DE", { day: "2-digit", month: "2-digit" }) + " " + hhmm(t);
+  }
   function distKm(a, b) {
-    const R = 6371, r = Math.PI / 180;
-    const dLat = (b.lat - a.lat) * r, dLng = (b.lng - a.lng) * r;
+    const r = Math.PI / 180, dLat = (b.lat - a.lat) * r, dLng = (b.lng - a.lng) * r;
     const h = Math.sin(dLat / 2) ** 2 + Math.cos(a.lat * r) * Math.cos(b.lat * r) * Math.sin(dLng / 2) ** 2;
-    return 2 * R * Math.asin(Math.sqrt(h));
+    return 12742 * Math.asin(Math.sqrt(h));
   }
   const fmtDist = (d) => (d < 1 ? Math.round(d * 1000) + " m" : d.toFixed(1).replace(".", ",") + " km");
   const name = (s) => (s.brand && s.brand.trim()) || s.name || "Tankstelle";
   function address(s) {
-    const street = [titleCase(s.street), (s.houseNumber || "").trim()].filter(Boolean).join(" ");
-    const plz = s.postCode ? String(s.postCode).padStart(5, "0") : "";
-    return [street, [plz, titleCase(s.place)].filter(Boolean).join(" ")].filter(Boolean).join(", ");
+    const street = [s.street, s.houseNumber].filter(Boolean).join(" ");
+    return [street, [s.postCode, s.place].filter(Boolean).join(" ")].filter(Boolean).join(", ");
   }
+  const META_KEYS = ["id", "src", "name", "brand", "street", "houseNumber", "postCode", "place", "lat", "lng", "open247", "noDiesel"];
+  const meta = (s) => Object.fromEntries(META_KEYS.filter((k) => s[k] !== undefined).map((k) => [k, s[k]]));
 
-  function showError(msg) { const b = $("banner"); b.textContent = msg; b.classList.toggle("on", !!msg); }
+  function showError(msg) { const b = $("banner"); b.textContent = msg || ""; b.classList.toggle("on", !!msg); }
   $("banner").onclick = () => showError("");
-  function setLoading(on) { state.loading = on; $("spinner").classList.toggle("on", on); }
+  function busy(d) { R.busy = Math.max(0, R.busy + d); $("spinner").classList.toggle("on", R.busy > 0); }
 
-  // ---------- Datenquellen ----------
-  async function fetchStations(lat, lng, rad) {
-    const url = `${API}?lat=${lat.toFixed(4)}&lng=${lng.toFixed(4)}&rad=${Math.min(25, Math.max(1, rad)).toFixed(1)}`
-      + `&sort=dist&type=all&apikey=${encodeURIComponent(state.apiKey.trim())}`;
+  async function getJSON(url, opts = {}) {
     let res;
-    try {
-      res = await fetch(url, { credentials: "omit", cache: "no-store", referrerPolicy: "no-referrer" });
-    } catch {
-      throw new Error("Tankerkönig ist nicht erreichbar. Bitte Internetverbindung prüfen.");
-    }
-    const json = await res.json().catch(() => null);
-    if (!json) throw new Error(`Unerwartete Antwort von Tankerkönig (HTTP ${res.status}).`);
-    if (!json.ok) throw new Error("Tankerkönig meldet: " + (json.message || "unbekannter Fehler"));
-    return json.stations || [];
+    try { res = await fetch(url, { credentials: "omit", cache: "no-store", referrerPolicy: "no-referrer", ...opts }); }
+    catch { throw new Error("Server nicht erreichbar. Bitte Internetverbindung prüfen."); }
+    if (!res.ok) throw new Error(`Serverfehler (HTTP ${res.status}).`);
+    return res.json();
   }
 
-  async function geocode(q) {
-    const url = `${NOMINATIM}?format=jsonv2&limit=1&countrycodes=de&accept-language=de&q=${encodeURIComponent(q)}`;
-    const res = await fetch(url, { credentials: "omit", referrerPolicy: "strict-origin" });
-    if (!res.ok) throw new Error("Ortssuche fehlgeschlagen.");
-    const arr = await res.json();
-    if (!arr.length) throw new Error("Ort nicht gefunden.");
-    return { lat: +arr[0].lat, lng: +arr[0].lon, label: arr[0].display_name.split(",").slice(0, 3).join(",") };
+  // ================= Echte Daten: Tankerkönig (MTS-K) =================
+  const num = (v) => (typeof v === "number" && v > 0 ? v : null);
+  function tkNorm(s) {
+    return { id: s.id, src: "tk", name: s.name || "", brand: (s.brand || "").trim(), street: titleCase(s.street),
+      houseNumber: (s.houseNumber || "").trim(), postCode: s.postCode ? String(s.postCode).padStart(5, "0") : "",
+      place: titleCase(s.place), lat: s.lat, lng: s.lng, isOpen: !!s.isOpen, e5: num(s.e5), e10: num(s.e10), diesel: num(s.diesel) };
+  }
+  const keyParam = () => "apikey=" + encodeURIComponent(S.apiKey.trim());
+  async function tkList(lat, lng, rad) {
+    const j = await getJSON(`${API}list.php?lat=${lat.toFixed(4)}&lng=${lng.toFixed(4)}&rad=${Math.min(25, Math.max(1, rad)).toFixed(1)}&sort=dist&type=all&${keyParam()}`);
+    if (!j.ok) throw new Error("Tankerkönig meldet: " + (j.message || "unbekannter Fehler"));
+    return (j.stations || []).map(tkNorm);
+  }
+  async function tkPrices(ids) {
+    const out = {};
+    for (let i = 0; i < ids.length; i += 10) {
+      const j = await getJSON(`${API}prices.php?ids=${ids.slice(i, i + 10).map(encodeURIComponent).join(",")}&${keyParam()}`);
+      if (!j.ok) throw new Error("Tankerkönig meldet: " + (j.message || "unbekannter Fehler"));
+      Object.assign(out, j.prices || {});
+    }
+    return out;
+  }
+
+  // ================= Demo: Tankstellen aus OSM, Preise simuliert =================
+  async function osmStations(lat, lng, radKm) {
+    const q = `[out:json][timeout:25];nwr["amenity"="fuel"](around:${Math.round(radKm * 1000)},${lat.toFixed(4)},${lng.toFixed(4)});out center tags 200;`;
+    const j = await getJSON(OVERPASS, { method: "POST", body: "data=" + encodeURIComponent(q),
+      headers: { "Content-Type": "application/x-www-form-urlencoded" } });
+    return (j.elements || []).map((e) => {
+      const t = e.tags || {}, la = e.lat ?? e.center?.lat, lo = e.lon ?? e.center?.lon;
+      if (la == null || lo == null) return null;
+      return { id: `osm-${e.type[0]}${e.id}`, src: "osm", name: t.name || "", brand: t.brand || t.operator || "",
+        street: t["addr:street"] || "", houseNumber: t["addr:housenumber"] || "", postCode: t["addr:postcode"] || "",
+        place: t["addr:city"] || "", lat: la, lng: lo, open247: t.opening_hours === "24/7", noDiesel: t["fuel:diesel"] === "no" };
+    }).filter(Boolean);
+  }
+  function hash(str) { let h = 2166136261; for (let i = 0; i < str.length; i++) h = Math.imul(h ^ str.charCodeAt(i), 16777619); return h >>> 0; }
+  function rand(seed) {
+    seed = Math.imul(seed ^ (seed >>> 15), 2246822519); seed = Math.imul(seed ^ (seed >>> 13), 3266489917);
+    return ((seed ^ (seed >>> 16)) >>> 0) / 4294967296;
+  }
+  function fakeStations(c, radKm) {
+    const brands = ["ARAL", "Shell", "JET", "Esso", "TotalEnergies", "Agip", "Star", "bft", "Raiffeisen", "HEM"];
+    const seed = hash(`${c.lat.toFixed(2)},${c.lng.toFixed(2)}`);
+    return Array.from({ length: 12 }, (_, i) => {
+      const a = rand(seed + i * 7) * 2 * Math.PI, d = Math.sqrt(rand(seed + i * 13)) * radKm * 0.9;
+      return { id: `demo-${seed}-${i}`, src: "demo", name: brands[i % 10], brand: brands[i % 10], street: "Beispielstraße",
+        houseNumber: String(i + 1), postCode: "", place: "(Beispiel)", open247: i % 3 === 0,
+        lat: c.lat + (d / 111.2) * Math.cos(a), lng: c.lng + (d / (111.2 * Math.cos((c.lat * Math.PI) / 180))) * Math.sin(a) };
+    });
+  }
+  const BASE = { e5: 1.759, e10: 1.699, diesel: 1.639 };
+  const demoOpen = (st, t) => { if (st.open247) return true; const h = new Date(t).getHours(); return h >= 6 && h < 22; };
+  function demoPrice(st, fuel, t) {
+    if (!demoOpen(st, t)) return null;
+    if (fuel === "diesel" && st.noDiesel) return null;
+    const d = new Date(t), h = d.getHours(), day = Math.floor((t - d.getTimezoneOffset() * 60000) / DAY);
+    const off = (rand(hash(st.id)) - 0.5) * 0.08;                               // Tankstelle teurer/billiger
+    const drift = 0.03 * Math.sin(day / 2.3 + (fuel === "diesel" ? 1.5 : 0));    // Marktentwicklung
+    const tod = h < 7 ? 0.07 : h < 10 ? 0.06 : h < 12 ? 0.03 : h < 15 ? 0.04 : h < 17 ? 0.02 : h < 21 ? -0.01 : 0.05; // Tageszeit
+    const noise = (rand(hash(st.id + fuel) ^ Math.floor(t / HOUR)) - 0.5) * 0.02;
+    return Math.round((Math.round((BASE[fuel] + off + drift + tod + noise) * 100) / 100 + 0.009) * 1000) / 1000;
+  }
+  const withDemoPrices = (st, t) => ({ ...st, isOpen: demoOpen(st, t), e5: demoPrice(st, "e5", t), e10: demoPrice(st, "e10", t), diesel: demoPrice(st, "diesel", t) });
+  function demoHistory(st, fuel) {
+    const now = Date.now(), out = [];
+    for (let t = Math.floor((now - 7 * DAY) / HOUR) * HOUR; t <= now; t += HOUR) out.push([t, demoPrice(st, fuel, t)]);
+    return out;
+  }
+
+  // ================= Verlauf =================
+  function record(st) {
+    if (st.src !== "tk") return;
+    const now = Date.now(), h = (H[st.id] ||= {});
+    for (const f of Object.keys(FUELS)) {
+      const p = st.isOpen ? st[f] : null;
+      const arr = (h[f] ||= []), last = arr[arr.length - 1];
+      if (!last) { if (p != null) arr.push([now, p]); }
+      else if (last[1] !== p) arr.push([now, p]);
+    }
+  }
+  function saveHistory() {
+    const cut = Date.now() - 30 * DAY;
+    for (const id in H) for (const f in H[id]) {
+      const a = H[id][f]; let i = 0;
+      while (i < a.length - 1 && a[i + 1][0] < cut) i++;   // einen Wert vor der Grenze als Startwert behalten
+      H[id][f] = a.slice(i);
+      if (!H[id][f].length || (H[id][f].length === 1 && H[id][f][0][0] < cut && !favs[id])) delete H[id][f];
+    }
+    if (!store.set("history", H)) {  // Speicher voll: Verlauf von Nicht-Favoriten verwerfen
+      for (const id in H) if (!favs[id]) delete H[id];
+      store.set("history", H);
+    }
+  }
+  const getHist = (st, f) => (st.src === "tk" ? (H[st.id]?.[f] || []) : demoHistory(st, f));
+  function valueAt(hist, t) { let v = null; for (const [ts, p] of hist) { if (ts > t) break; v = p; } return v; }
+  function rangeValues(hist, a, b) {
+    const vals = [], s = valueAt(hist, a);
+    if (s != null) vals.push(s);
+    for (const [ts, p] of hist) if (ts > a && ts <= b && p != null) vals.push(p);
+    return vals;
+  }
+  function lastKnown(hist) {
+    for (let i = hist.length - 1; i >= 0; i--) if (hist[i][1] != null) return { p: hist[i][1], t: hist[i][0], until: hist[i + 1]?.[0] ?? null };
+    return null;
+  }
+  // "gestern bis 22:00" bzw. "Stand heute 08:00"
+  const knownLabel = (pi) => (pi.until ? relDay(pi.until).replace(/ (\d)/, " bis $1") : pi.t ? "Stand " + relDay(pi.t) : "zuletzt");
+  // Aktueller Preis – oder, wenn geschlossen, der zuletzt bekannte (meist vom Vortag)
+  function priceInfo(st, f) {
+    if (st[f] != null && st.isOpen) return { p: st[f], live: true };
+    const lk = lastKnown(getHist(st, f));
+    if (lk) return { p: lk.p, live: false, t: lk.t, until: lk.until };
+    if (st[f] != null) return { p: st[f], live: false };
+    return { p: null };
+  }
+
+  // ================= Sortieren =================
+  function sortStations(arr) {
+    const f = S.fuel;
+    return arr.slice().sort((a, b) => {
+      if (S.sort === "dist" && a.distance != null && b.distance != null && a.distance !== b.distance) return a.distance - b.distance;
+      const ia = priceInfo(a, f), ib = priceInfo(b, f);
+      const ra = ia.live ? 0 : ia.p != null ? 1 : 2, rb = ib.live ? 0 : ib.p != null ? 1 : 2;
+      return ra - rb || (ia.p ?? 9) - (ib.p ?? 9) || (a.distance ?? 0) - (b.distance ?? 0) || name(a).localeCompare(name(b));
+    });
+  }
+  const cheapestOf = (arr, f) => {
+    let best = null;
+    for (const s of arr) { const p = s.isOpen ? s[f] : null; if (p != null && (!best || p < best.p)) best = { p, s }; }
+    return best;
+  };
+
+  // ================= Abläufe =================
+  async function refreshNear(force = false) {
+    if (!R.center) return render();
+    let { lat, lng } = R.center;
+    if (S.roundCoords) { lat = Math.round(lat * 100) / 100; lng = Math.round(lng * 100) / 100; }
+    const key = `${isDemo() ? "d" : "r"},${lat},${lng},${S.radius}`;
+    if (!force && key === R.lastKey && Date.now() - R.lastUpdate < 120000) return render();
+    showError(""); busy(+1);
+    try {
+      const rad = S.radius + (S.roundCoords ? 1 : 0);
+      let list;
+      if (isDemo()) {
+        let base;
+        try { base = await osmStations(lat, lng, rad); }
+        catch { base = fakeStations(R.center, S.radius); showError("OpenStreetMap war nicht erreichbar – es werden Beispiel-Tankstellen angezeigt."); }
+        const now = Date.now();
+        list = base.map((s) => withDemoPrices(s, now));
+      } else {
+        list = await tkList(lat, lng, rad);
+        list.forEach(record); saveHistory();
+      }
+      R.stations = list.map((s) => ({ ...s, distance: distKm(R.center, s) })).filter((s) => s.distance <= S.radius);
+      let favChanged = false;
+      for (const s of R.stations) if (favs[s.id]) { favs[s.id] = meta(s); favChanged = true; }
+      if (favChanged) store.set("favs", favs);
+      R.lastKey = key; R.lastUpdate = Date.now();
+    } catch (e) { showError(e.message); }
+    finally { busy(-1); render(); }
+  }
+
+  const favMetas = () => Object.values(favs).filter((m) => (isDemo() ? m.src !== "tk" : m.src === "tk"));
+  async function refreshFavs(force = false) {
+    const list = favMetas();
+    if (!list.length) { R.favStations = []; return render(); }
+    if (!force && R.favStations && Date.now() - R.favUpdate < 120000) return render();
+    if (R.favLoading) return;
+    R.favLoading = true; showError(""); busy(+1);
+    try {
+      if (isDemo()) { const now = Date.now(); R.favStations = list.map((m) => withDemoPrices(m, now)); }
+      else {
+        const pr = await tkPrices(list.map((m) => m.id));
+        R.favStations = list.map((m) => {
+          const x = pr[m.id] || {};
+          const s = { ...m, isOpen: x.status === "open", e5: num(x.e5), e10: num(x.e10), diesel: num(x.diesel) };
+          record(s); return s;
+        });
+        saveHistory();
+      }
+      R.favUpdate = Date.now();
+    } catch (e) { showError(e.message); if (!R.favStations) R.favStations = []; }
+    finally { R.favLoading = false; busy(-1); render(); }
   }
 
   function locate() {
@@ -272,202 +582,386 @@ a { color: var(--accent); }
       navigator.geolocation.getCurrentPosition(
         (p) => resolve({ lat: p.coords.latitude, lng: p.coords.longitude }),
         (e) => reject(new Error(e.code === 1
-          ? "Standortzugriff verweigert. Erlaube ihn in den iPhone-Einstellungen (Datenschutz › Ortungsdienste › Safari-Websites) oder tippe einen Ort ein."
+          ? "Standortzugriff verweigert. Erlaube ihn unter iPhone-Einstellungen › Datenschutz › Ortungsdienste › Safari-Websites oder tippe einen Ort ein."
           : "Standort konnte nicht ermittelt werden.")),
         { enableHighAccuracy: false, timeout: 15000, maximumAge: 60000 });
     });
   }
-
-  // ---------- Ablauf ----------
-  async function refresh(force = false) {
-    if (!state.center) return render();
-    if (!state.apiKey.trim()) { render(); return openSettings(); }
-    let { lat, lng } = state.center;
-    if (state.roundCoords) { lat = Math.round(lat * 100) / 100; lng = Math.round(lng * 100) / 100; }
-    const key = `${lat},${lng},${state.radius}`;
-    // Tankerkönig bittet um sparsame Abfragen: gleiche Anfrage 2 Minuten wiederverwenden.
-    if (!force && key === state.lastKey && Date.now() - state.lastUpdate < 120000) return render();
-    showError(""); setLoading(true);
-    try {
-      const reqRadius = state.roundCoords ? state.radius + 1 : state.radius;
-      const raw = await fetchStations(lat, lng, reqRadius);
-      state.stations = raw
-        .map((s) => ({ ...s, distance: distKm(state.center, { lat: s.lat, lng: s.lng }) }))
-        .filter((s) => s.distance <= state.radius);
-      state.lastKey = key; state.lastUpdate = Date.now();
-    } catch (e) { showError(e.message); }
-    finally { setLoading(false); render(); }
-  }
-
   async function useLocation() {
-    showError(""); setLoading(true);
+    showError(""); busy(+1);
     try {
-      state.center = await locate();
-      state.centerLabel = "Aktueller Standort";
-      $("q").value = "";
-      await refresh(true);
+      R.center = await locate(); R.centerLabel = "Aktueller Standort"; $("q").value = "";
+      await refreshNear(true);
     } catch (e) { showError(e.message); render(); }
-    finally { setLoading(false); }
+    finally { busy(-1); }
   }
-
   async function search(q) {
     q = q.trim(); if (!q) return;
-    $("q").blur(); showError(""); setLoading(true);
+    $("q").blur(); showError(""); busy(+1);
     try {
-      const r = await geocode(q);
-      state.center = { lat: r.lat, lng: r.lng }; state.centerLabel = r.label;
-      await refresh(true);
+      const url = `${NOMINATIM}?format=jsonv2&limit=1&countrycodes=de&accept-language=de&q=${encodeURIComponent(q)}`;
+      const arr = await getJSON(url, { referrerPolicy: "strict-origin", cache: "default" });
+      if (!arr.length) throw new Error("Ort nicht gefunden.");
+      R.center = { lat: +arr[0].lat, lng: +arr[0].lon };
+      R.centerLabel = arr[0].display_name.split(",").slice(0, 3).join(",");
+      await refreshNear(true);
     } catch (e) { showError(e.message); }
-    finally { setLoading(false); }
+    finally { busy(-1); }
+  }
+  function selectPlace(id) {
+    const p = places.find((x) => x.id === id); if (!p) return;
+    R.center = { lat: p.lat, lng: p.lng }; R.centerLabel = p.name; $("q").value = "";
+    refreshNear(true);
+  }
+  function savePlace() {
+    if (!R.center) return;
+    const suggestion = R.centerLabel === "Aktueller Standort" ? "Zuhause" : R.centerLabel.split(",")[0].trim();
+    const nm = prompt("Name für diesen Ort:", suggestion);
+    if (!nm || !nm.trim()) return;
+    const p = { id: "p" + Date.now(), name: nm.trim().slice(0, 30), lat: R.center.lat, lng: R.center.lng };
+    places.push(p); store.set("places", places);
+    if (S.startMode === "none") { S.startMode = p.id; saveS(); }
+    R.centerLabel = p.name; render();
+  }
+  function toggleFav(st) {
+    if (favs[st.id]) delete favs[st.id]; else favs[st.id] = meta(st);
+    store.set("favs", favs); R.favStations = null;
+    if (favs[st.id] && st.src === "tk") { record(st); saveHistory(); }
+    render(); if ($("dlgStation").open) renderDetail();
+  }
+  function modeChanged() {
+    R.lastKey = null; R.stations = []; R.favStations = null; R.lastUpdate = 0;
+    if (R.center) refreshNear(true); else render();
   }
 
-  function visibleStations() {
-    return state.stations
-      .filter((s) => !state.onlyOpen || s.isOpen)
-      .sort((a, b) => {
-        const pa = priceOf(a), pb = priceOf(b);
-        if (pa != null && pb != null && pa !== pb) return pa - pb;
-        if (pa != null && pb == null) return -1;
-        if (pa == null && pb != null) return 1;
-        return a.distance - b.distance;
-      });
+  // ================= Darstellung =================
+  function rowHTML(s, cheapest) {
+    const f = S.fuel, pi = priceInfo(s, f);
+    let ph;
+    if (pi.p == null) ph = `<div class="price none">–</div>`;
+    else if (!pi.live) ph = `<div class="price old"><b>${priceHTML(pi.p)}</b><small>€</small><div class="was">${esc(relDay(pi.until || pi.t || Date.now()).split(" ")[0])}</div></div>`;
+    else ph = `<div class="price${pi.p === cheapest ? " cheap" : ""}"><b>${priceHTML(pi.p)}</b><small>€</small></div>`;
+    const others = Object.keys(FUELS).filter((k) => k !== f).map((k) => {
+      const q = priceInfo(s, k); return q.p == null ? "" : `${FUEL_SHORT[k]} ${priceShort(q.p)}${q.live ? "" : " (zuletzt)"}`;
+    }).filter(Boolean).join(" · ");
+    const fav = !!favs[s.id];
+    return `<div class="row" role="button" tabindex="0" data-id="${esc(s.id)}">${ph}
+      <div class="meta"><div class="name">${esc(name(s))}</div>
+        <div class="addr">${esc(address(s))}</div>
+        ${others ? `<div class="others">${esc(others)}</div>` : ""}
+        <div class="sub">${s.distance != null ? `<span>${fmtDist(s.distance)}</span>` : ""}<span class="${s.isOpen ? "open" : "closed"}">${s.isOpen ? "geöffnet" : "geschlossen"}</span></div>
+      </div>
+      <button class="star${fav ? " on" : ""}" data-star="${esc(s.id)}" aria-label="${fav ? "Favorit entfernen" : "Als Favorit merken"}">${fav ? "★" : "☆"}</button></div>`;
   }
+  const sourceNote = () => `<div class="listnote">${isDemo()
+    ? "Demo: Tankstellen © OpenStreetMap-Mitwirkende · Preise simuliert"
+    : 'Preise: <a href="https://creativecommons.tankerkoenig.de" target="_blank" rel="noopener">MTS-K via Tankerkönig</a> (CC BY 4.0)'}</div>`;
 
-  // ---------- Darstellung ----------
   function render() {
-    document.querySelectorAll("#fuelSeg button").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.fuel === state.fuel)));
-    $("infoPlace").textContent = state.center ? state.centerLabel : "";
-    $("infoMeta").textContent = state.center
-      ? `${state.radius} km` + (state.lastUpdate ? " · " + new Date(state.lastUpdate).toLocaleTimeString("de-DE", { hour: "2-digit", minute: "2-digit" }) : "")
-      : "";
-
-    const list = $("list");
-    if (!state.apiKey.trim()) {
-      list.innerHTML = `<div class="empty"><div class="big">🔑</div><h2>Schlüssel fehlt</h2>
-        Die Preise kommen von der Markttransparenzstelle über Tankerkönig. Dafür brauchst du einen kostenlosen Schlüssel.<br>
-        <button class="btn" data-act="settings">Einstellungen öffnen</button></div>`;
-    } else if (!state.center) {
-      list.innerHTML = `<div class="empty"><div class="big">⛽</div><h2>Wo bist du?</h2>
-        Tippe auf den Standort-Knopf oder gib oben eine PLZ bzw. einen Ort ein.<br>
-        <button class="btn" data-act="locate">Standort verwenden</button></div>`;
-    } else {
-      const items = visibleStations();
-      const cheapest = Math.min(...items.filter((s) => s.isOpen).map((s) => priceOf(s)).filter((p) => p != null));
-      if (!items.length && !state.loading) {
-        list.innerHTML = `<div class="empty"><div class="big">🤷</div><h2>Keine Tankstellen</h2>Vergrößere den Umkreis in den Einstellungen.</div>`;
-      } else {
-        list.innerHTML = items.map((s) => {
-          const p = priceOf(s);
-          const priceHtml = p == null
-            ? `<div class="price none">–</div>`
-            : (() => { const [m, t] = priceParts(p); return `<div class="price${s.isOpen && p === cheapest ? " cheap" : ""}"><b>${m}</b><sup>${t}</sup><small>€</small></div>`; })();
-          return `<button class="row" data-id="${esc(s.id)}">${priceHtml}
-            <div class="meta"><div class="name">${esc(name(s))}</div>
-            <div class="addr">${esc(address(s))}</div>
-            <div class="sub"><span>${fmtDist(s.distance)}</span><span class="${s.isOpen ? "open" : "closed"}">${s.isOpen ? "geöffnet" : "geschlossen"}</span></div></div></button>`;
-        }).join("");
-      }
-      if (state.view === "map") renderMap(items, cheapest);
-    }
+    // Tabs
+    for (const [tab, id] of [["near", "pageNear"], ["favs", "pageFavs"], ["settings", "pageSettings"]]) $(id).hidden = R.tab !== tab;
+    document.querySelectorAll(".tabbar button").forEach((b) => { if (b.dataset.tab === R.tab) b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current"); });
+    $("headControls").hidden = R.tab === "settings";
+    $("btnView").style.visibility = R.tab === "near" ? "visible" : "hidden";
+    $("demoBanner").hidden = !isDemo() || R.tab === "settings";
+    document.querySelectorAll(".fuelSeg button").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.fuel === S.fuel)));
+    document.querySelectorAll("#sortSeg button").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.sort === S.sort)));
+    if (R.tab === "near") renderNear();
+    if (R.tab === "favs") renderFavs();
+    if (R.tab === "settings") renderSettings();
   }
 
-  // ---------- Karte (Leaflet + OSM-Kacheln) ----------
+  function renderNear() {
+    const active = places.find((p) => R.center && Math.abs(p.lat - R.center.lat) < 1e-6 && Math.abs(p.lng - R.center.lng) < 1e-6);
+    $("chips").innerHTML = places.map((p) => `<button class="chip${active === p ? " on" : ""}" data-place="${esc(p.id)}">📍 ${esc(p.name)}</button>`).join("")
+      + (R.center && !active ? `<button class="chip add" data-act="saveplace">＋ Ort merken</button>` : "");
+    $("infoPlace").textContent = R.center ? R.centerLabel : "";
+    $("infoMeta").textContent = R.center ? `${S.radius} km` + (R.lastUpdate ? " · " + hhmm(R.lastUpdate) : "") : "";
+
+    const showMap = R.nearView === "map" && R.center;
+    $("map").hidden = !showMap; $("nearList").hidden = !!showMap;
+    $("icoMap").toggleAttribute("hidden", R.nearView === "map"); $("icoList").toggleAttribute("hidden", R.nearView !== "map");
+
+    const list = $("nearList");
+    if (!R.center) {
+      list.innerHTML = `<div class="empty"><div class="big">⛽</div><h2>Wo bist du?</h2>
+        Tippe auf den Standort-Knopf, gib oben eine PLZ bzw. einen Ort ein${places.length ? " oder wähle einen Lieblingsort" : ""}.<br>
+        <button class="btn" data-act="locate">Standort verwenden</button></div>`;
+      return;
+    }
+    const items = sortStations(R.stations.filter((s) => !S.onlyOpen || s.isOpen));
+    const cheapest = cheapestOf(items, S.fuel)?.p;
+    if (showMap) return renderMap(items, cheapest);
+    if (!items.length) {
+      list.innerHTML = R.busy ? "" : `<div class="empty"><div class="big">🤷</div><h2>Keine Tankstellen</h2>Vergrößere den Umkreis in den Einstellungen.</div>`;
+      return;
+    }
+    const tiles = Object.keys(FUELS).map((f) => {
+      const c = cheapestOf(items, f);
+      return `<button class="tile${f === S.fuel ? " on" : ""}" data-fuel="${f}"><div class="k">${FUEL_SHORT[f]}</div>
+        <div class="v">${c ? priceHTML(c.p) : "–"}</div><div class="s">${c ? esc(name(c.s)) + " · " + fmtDist(c.s.distance) : "keine geöffnet"}</div></button>`;
+    }).join("");
+    list.innerHTML = `<div class="info" style="padding:10px 14px 0">Günstigste geöffnete im Umkreis</div><div class="tiles">${tiles}</div>` + items.map((s) => rowHTML(s, cheapest)).join("") + sourceNote();
+  }
+
+  function renderFavs() {
+    const v = $("favListView");
+    const metas = favMetas();
+    const other = Object.values(favs).length - metas.length;
+    if (!metas.length) {
+      v.innerHTML = `<div class="empty"><div class="big">☆</div><h2>Noch keine Favoriten</h2>
+        Tippe in der Übersicht oder im Detail einer Tankstelle auf ☆. Deine Favoriten siehst du dann hier – egal wo du gerade bist.
+        ${other ? `<p>${other} Favorit(en) aus dem ${isDemo() ? "echten" : "Demo-"}Modus sind hier ausgeblendet.</p>` : ""}</div>`;
+      return;
+    }
+    if (!R.favStations) { v.innerHTML = ""; refreshFavs(); return; }
+    const items = sortStations(R.favStations.map((s) => ({ ...s, distance: R.center ? distKm(R.center, s) : null })));
+    const cheapest = cheapestOf(items, S.fuel)?.p;
+    v.innerHTML = `<div class="info" style="padding:8px 14px"><span>${items.length} Favorit${items.length > 1 ? "en" : ""}${R.center ? " · Entfernung ab " + esc(R.centerLabel.split(",")[0]) : ""}</span>
+      <span>${R.favUpdate ? hhmm(R.favUpdate) : ""} <a href="#" data-act="reloadfavs">aktualisieren</a></span></div>`
+      + items.map((s) => rowHTML(s, cheapest)).join("")
+      + (other ? `<div class="listnote">${other} Favorit(en) aus dem ${isDemo() ? "echten" : "Demo-"}Modus ausgeblendet.</div>` : "") + sourceNote();
+  }
+
+  function renderSettings() {
+    if (document.activeElement !== $("apiKey")) $("apiKey").value = S.apiKey;
+    $("demo").checked = S.demo; $("radius").value = S.radius; $("radiusLabel").textContent = S.radius;
+    $("onlyOpen").checked = S.onlyOpen; $("roundCoords").checked = S.roundCoords;
+    $("modeNote").textContent = isDemo()
+      ? (S.apiKey.trim() ? "Demo-Modus ist eingeschaltet." : "Ohne Schlüssel läuft die App im Demo-Modus: echte Tankstellen aus OpenStreetMap, simulierte Preise.")
+      : "Echte Preise von der Markttransparenzstelle. Der Schlüssel bleibt auf diesem Gerät.";
+    $("startMode").innerHTML = [["none", "Nichts"], ["gps", "Aktuellen Standort"], ...places.map((p) => [p.id, "📍 " + p.name])]
+      .map(([v, l]) => `<option value="${esc(v)}"${S.startMode === v ? " selected" : ""}>${esc(l)}</option>`).join("");
+    $("placeList").innerHTML = places.length
+      ? places.map((p) => `<div class="item flex"><span>📍 ${esc(p.name)}<div class="sm">${p.lat.toFixed(3)}, ${p.lng.toFixed(3)}</div></span>
+          <button class="del" data-delplace="${esc(p.id)}" aria-label="${esc(p.name)} löschen">✕</button></div>`).join("")
+      : `<div class="item muted-empty">Noch keine Lieblingsorte.</div>`;
+    const fl = Object.values(favs);
+    $("favSettingsList").innerHTML = fl.length
+      ? fl.map((m) => `<div class="item flex"><span>★ ${esc(name(m))}${m.src !== "tk" ? '<span class="tag">Demo</span>' : ""}<div class="sm">${esc(address(m))}</div></span>
+          <button class="del" data-delfav="${esc(m.id)}" aria-label="${esc(name(m))} entfernen">✕</button></div>`).join("")
+      : `<div class="item muted-empty">Noch keine Lieblingstankstellen.</div>`;
+    let n = 0; for (const id in H) for (const f in H[id]) n += H[id][f].length;
+    $("historyInfo").textContent = `${Object.keys(H).length} Tankstellen, ${n} gespeicherte Preisänderungen auf diesem Gerät.`;
+  }
+
+  // ================= Karte (Leaflet + OSM-Kacheln) =================
   let map, markerLayer, circle, centerMarker, lastCenterKey;
   function renderMap(items, cheapest) {
     if (!map) {
-      map = L.map("map", { zoomControl: false, attributionControl: true });
-      L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
-        maxZoom: 19,
-        attribution: '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
-      }).addTo(map);
+      map = L.map("map", { zoomControl: false });
+      L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: 19,
+        attribution: '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>' }).addTo(map);
       map.attributionControl.setPrefix(false);
       markerLayer = L.layerGroup().addTo(map);
     }
     setTimeout(() => map.invalidateSize(), 0);
-    const c = state.center;
-    const ck = `${c.lat},${c.lng},${state.radius}`;
+    const c = R.center, ck = `${c.lat},${c.lng},${S.radius}`;
     if (ck !== lastCenterKey) {
       lastCenterKey = ck;
+      map.fitBounds(L.latLng(c.lat, c.lng).toBounds(S.radius * 2000), { padding: [10, 10] });
       if (circle) circle.remove();
       if (centerMarker) centerMarker.remove();
-      map.fitBounds(L.latLng(c.lat, c.lng).toBounds(state.radius * 2000), { padding: [10, 10] });
-      circle = L.circle([c.lat, c.lng], { radius: state.radius * 1000, color: "#2563eb", weight: 1.5, fillOpacity: 0.05, interactive: false }).addTo(map);
+      circle = L.circle([c.lat, c.lng], { radius: S.radius * 1000, color: "#2563eb", weight: 1.5, fillOpacity: 0.05, interactive: false }).addTo(map);
       centerMarker = L.circleMarker([c.lat, c.lng], { radius: 7, color: "#fff", weight: 3, fillColor: "#dc2626", fillOpacity: 1 }).addTo(map);
     }
     markerLayer.clearLayers();
     items.slice().reverse().forEach((s) => {
-      const p = priceOf(s);
-      const cls = s.isOpen ? (p != null && p === cheapest ? "pm cheap" : "pm") : "pm closed";
+      const pi = priceInfo(s, S.fuel);
+      let cls = !pi.live ? "pm closed" : pi.p === cheapest ? "pm cheap" : "pm";
+      if (favs[s.id]) cls += " fav";
       const m = L.marker([s.lat, s.lng], {
-        icon: L.divIcon({ className: "", html: `<div class="${cls}">${priceShort(p)}</div>`, iconSize: [0, 0] }),
-        zIndexOffset: cls.includes("cheap") ? 1000 : 0,
-        title: `${name(s)} – ${priceShort(p)} €`,
+        icon: L.divIcon({ className: "", html: `<div class="${cls}">${priceShort(pi.p)}</div>`, iconSize: [0, 0] }),
+        zIndexOffset: cls.includes("cheap") ? 1000 : 0, title: `${name(s)} – ${priceShort(pi.p)} €`,
       });
       m.on("click", () => openStation(s));
       markerLayer.addLayer(m);
     });
   }
 
-  // ---------- Dialoge ----------
-  function openSettings() {
-    $("apiKey").value = state.apiKey;
-    $("radius").value = state.radius; $("radiusLabel").textContent = state.radius;
-    $("onlyOpen").checked = state.onlyOpen; $("roundCoords").checked = state.roundCoords;
-    if (!$("dlgSettings").open) $("dlgSettings").showModal();
-  }
-  function closeSettings() {
-    const before = state.apiKey + state.radius + state.roundCoords;
-    state.apiKey = $("apiKey").value.trim(); store.set("apiKey", state.apiKey);
-    state.radius = +$("radius").value; store.set("radius", state.radius);
-    state.onlyOpen = $("onlyOpen").checked; store.set("onlyOpen", state.onlyOpen);
-    state.roundCoords = $("roundCoords").checked; store.set("roundCoords", state.roundCoords);
-    $("dlgSettings").close();
-    if (before !== state.apiKey + state.radius + state.roundCoords) refresh(true); else render();
-  }
-  function openStation(s) {
+  // ================= Detail mit Preisverlauf =================
+  const detail = { st: null, fuel: "e10" };
+  function openStation(s) { detail.st = s; detail.fuel = S.fuel; renderDetail(); if (!$("dlgStation").open) $("dlgStation").showModal(); }
+
+  function renderDetail() {
+    const s = detail.st, now = Date.now(), d0 = startOfDay(now), fav = !!favs[s.id];
     $("stTitle").textContent = name(s);
-    $("stAddr").textContent = address(s) + " · " + fmtDist(s.distance) + (s.isOpen ? " · geöffnet" : " · geschlossen");
-    $("stPrices").innerHTML = Object.entries(FUELS).map(([k, label]) =>
-      `<div class="toggle"><span>${label}</span><b>${priceShort(priceOf(s, k))}${priceOf(s, k) != null ? " €" : ""}</b></div>`).join("");
-    $("stApple").href = `https://maps.apple.com/?daddr=${s.lat},${s.lng}&dirflg=d`;
-    $("stOsm").href = `https://www.openstreetmap.org/?mlat=${s.lat}&mlon=${s.lng}#map=18/${s.lat}/${s.lng}`;
-    $("dlgStation").showModal();
+    $("stStar").textContent = fav ? "★" : "☆"; $("stStar").classList.toggle("on", fav);
+    $("stStar").setAttribute("aria-label", fav ? "Favorit entfernen" : "Als Favorit merken");
+    const rows = Object.keys(FUELS).map((k) => {
+      const pi = priceInfo(s, k), y = rangeValues(getHist(s, k), d0 - DAY, d0);
+      const nowCell = pi.p == null ? "–" : pi.live ? `<b>${priceHTML(pi.p)} €</b>`
+        : `<b class="old">${priceHTML(pi.p)} €</b><span class="sm">${esc(knownLabel(pi))}</span>`;
+      const lo = y.length ? Math.min(...y) : null, hi = y.length ? Math.max(...y) : null;
+      const yCell = lo == null ? '<span class="old">–</span>' : lo === hi ? priceShort(lo) : `${priceShort(lo)} – ${priceShort(hi)}`;
+      return `<tr><td>${FUELS[k]}</td><td class="now">${nowCell}</td><td>${yCell}</td></tr>`;
+    }).join("");
+    const hist = getHist(s, detail.fuel);
+    $("stBody").innerHTML = `
+      <div class="hint" style="margin:0 0 10px">${esc(address(s))}${s.distance != null ? " · " + fmtDist(s.distance) : ""} ·
+        <span class="${s.isOpen ? "open" : "closed"}">${s.isOpen ? "geöffnet" : "geschlossen"}</span></div>
+      <table class="prices"><thead><tr><th>Sorte</th><th>Jetzt</th><th>Gestern</th></tr></thead><tbody>${rows}</tbody></table>
+      <div class="chartbox">
+        <h3>Verlauf 7 Tage
+          <span class="seg small" id="dFuelSeg" style="display:inline-grid;min-width:170px">${Object.keys(FUELS).map((k) =>
+            `<button data-dfuel="${k}" aria-pressed="${k === detail.fuel}">${FUEL_SHORT[k]}</button>`).join("")}</span></h3>
+        ${chartHTML(hist, now)}
+        ${s.src !== "tk" ? '<div class="demo-note">Simulierte Demo-Daten – nicht die echten Preise dieser Tankstelle.</div>' : ""}
+      </div>
+      <a class="btn" style="display:block" href="https://maps.apple.com/?daddr=${s.lat},${s.lng}&dirflg=d" target="_blank" rel="noopener">Route in Apple Karten</a>
+      <a class="btn secondary" style="display:block;margin-top:8px" href="https://www.openstreetmap.org/?mlat=${s.lat}&mlon=${s.lng}#map=18/${s.lat}/${s.lng}" target="_blank" rel="noopener">Auf OpenStreetMap ansehen</a>`;
+    bindChart(hist, now);
   }
 
-  // ---------- Ereignisse ----------
-  $("fuelSeg").addEventListener("click", (e) => {
-    const f = e.target.closest("button")?.dataset.fuel; if (!f) return;
-    state.fuel = f; store.set("fuel", f); render();
+  let chartState = null;
+  function chartHTML(hist, now) {
+    const t0 = now - 7 * DAY;
+    const series = [[t0, valueAt(hist, t0)], ...hist.filter((e) => e[0] > t0)];
+    const vals = series.map((e) => e[1]).filter((v) => v != null);
+    if (!vals.length) {
+      chartState = null;
+      return `<div class="nochart">Für diese Sorte gibt es noch keinen Verlauf. Die App zeichnet die Preise ab jetzt bei jedem Abruf auf diesem Gerät auf – öffne sie ab und zu (oder merke dir die Tankstelle als Favorit), dann füllt sich das Diagramm.</div>`;
+    }
+    const W = 340, Hh = 170, L0 = 40, R0 = 8, T0 = 16, B0 = 22;
+    let lo = Math.min(...vals), hi = Math.max(...vals);
+    if (hi - lo < 0.02) { const m = (hi + lo) / 2; lo = m - 0.01; hi = m + 0.01; }
+    const pad = (hi - lo) * 0.15; lo -= pad; hi += pad;
+    const x = (t) => L0 + ((t - t0) / (now - t0)) * (W - L0 - R0);
+    const y = (p) => T0 + ((hi - p) / (hi - lo)) * (Hh - T0 - B0);
+    let g = "";
+    for (let i = 0; i < 3; i++) {   // drei horizontale Hilfslinien
+      const v = lo + ((hi - lo) * (i + 0.5)) / 3;
+      g += `<line class="chart-grid" x1="${L0}" x2="${W - R0}" y1="${y(v).toFixed(1)}" y2="${y(v).toFixed(1)}"/>
+            <text class="chart-axis" x="${L0 - 5}" y="${(y(v) + 3).toFixed(1)}" text-anchor="end">${v.toFixed(2).replace(".", ",")}</text>`;
+    }
+    for (let d = startOfDay(t0) + DAY; d <= now; d += DAY) {   // Tagesgrenzen
+      const xd = x(d).toFixed(1);
+      g += `<line class="chart-grid" x1="${xd}" x2="${xd}" y1="${T0}" y2="${Hh - B0}"/>`;
+      if (now - d > 3 * HOUR) g += `<text class="chart-axis" x="${(x(Math.min(d + DAY, now)) + x(d)) / 2}" y="${Hh - 6}" text-anchor="middle">${esc(wd(d + HOUR))}</text>`;
+    }
+    let path = "", prev = null, minE = null;
+    series.forEach(([t, p], i) => {
+      const tn = i + 1 < series.length ? series[i + 1][0] : now;
+      if (p == null) { prev = null; return; }
+      path += prev == null ? `M${x(t).toFixed(1)},${y(p).toFixed(1)}` : `V${y(p).toFixed(1)}`;
+      path += `H${x(tn).toFixed(1)}`; prev = p;
+      if (!minE || p < minE[1]) minE = [Math.max(t, t0), p];
+    });
+    const last = series[series.length - 1];
+    const mx = x(minE[0]), my = y(minE[1]);
+    const anchor = mx < L0 + 40 ? "start" : mx > W - 50 ? "end" : "middle";
+    chartState = { series, t0, now, x, y, L0, R0, W, Hh, T0, B0 };
+    // Statistik (zeitgewichteter Durchschnitt, nur geöffnete Zeiten)
+    let sum = 0, dur = 0, maxE = null;
+    series.forEach(([t, p], i) => { if (p == null) return; const tn = i + 1 < series.length ? series[i + 1][0] : now;
+      sum += p * (tn - t); dur += tn - t; if (!maxE || p > maxE[1]) maxE = [t, p]; });
+    const changes = [];
+    for (const [t, p] of hist) if (t > t0 && (!changes.length || changes[changes.length - 1][1] !== p)) changes.push([t, p]);
+    return `<div class="chartwrap" id="chartwrap">
+        <svg viewBox="0 0 ${W} ${Hh}" role="img" aria-label="Preisverlauf der letzten 7 Tage, von ${priceShort(Math.min(...vals))} bis ${priceShort(Math.max(...vals))} Euro">
+          ${g}
+          <path class="chart-line" d="${path}"/>
+          <circle class="chart-dot" cx="${mx.toFixed(1)}" cy="${my.toFixed(1)}" r="4"/>
+          <text class="chart-label" x="${mx.toFixed(1)}" y="${(my + 15).toFixed(1)}" text-anchor="${anchor}">min ${priceShort(minE[1])}</text>
+          ${last[1] != null ? `<circle class="chart-dot" cx="${x(now).toFixed(1)}" cy="${y(last[1]).toFixed(1)}" r="4"/>` : ""}
+          <line id="cx" class="chart-grid" style="stroke:var(--muted);display:none" y1="${T0}" y2="${Hh - B0}"/>
+          <circle id="cdot" class="chart-dot" r="4" style="display:none"/>
+          <rect id="chit" x="${L0}" y="0" width="${W - L0 - R0}" height="${Hh}" fill="transparent"/>
+        </svg>
+        <div class="tip" id="ctip"></div>
+      </div>
+      <div class="stats">Tiefster Preis: <b>${priceShort(minE[1])} €</b> (${esc(wd(minE[0]))} ${hhmm(minE[0])}) · Höchster: ${priceShort(maxE[1])} € · Ø ${dur ? priceShort(Math.round((sum / dur) * 1000) / 1000) : "–"} €</div>
+      <details class="changes"><summary>Letzte Preisänderungen als Tabelle</summary><table>
+        ${changes.slice(-12).reverse().map(([t, p]) => `<tr><td>${esc(relDay(t))}</td><td>${p == null ? "geschlossen" : priceShort(p) + " €"}</td></tr>`).join("")}
+      </table></details>`;
+  }
+  function bindChart() {
+    const st = chartState, wrap = $("chartwrap"); if (!st || !wrap) return;
+    const svg = wrap.querySelector("svg"), cx = svg.querySelector("#cx"), dot = svg.querySelector("#cdot"), tip = $("ctip");
+    const move = (ev) => {
+      const r = svg.getBoundingClientRect();
+      const vx = ((ev.clientX - r.left) / r.width) * st.W;
+      const t = st.t0 + ((Math.min(Math.max(vx, st.L0), st.W - st.R0) - st.L0) / (st.W - st.L0 - st.R0)) * (st.now - st.t0);
+      const v = valueAt(st.series, t), px = st.x(t);
+      cx.setAttribute("x1", px); cx.setAttribute("x2", px); cx.style.display = "";
+      if (v != null) { dot.setAttribute("cx", px); dot.setAttribute("cy", st.y(v)); dot.style.display = ""; } else dot.style.display = "none";
+      tip.textContent = `${wd(t)} ${hhmm(t)} · ${v == null ? "geschlossen" : priceShort(v) + " €"}`;
+      tip.style.left = Math.min(Math.max((px / st.W) * 100, 18), 82) + "%"; tip.style.display = "block";
+    };
+    const leave = () => { cx.style.display = "none"; dot.style.display = "none"; tip.style.display = "none"; };
+    svg.addEventListener("pointermove", move); svg.addEventListener("pointerdown", move);
+    svg.addEventListener("pointerleave", leave);
+  }
+
+  // ================= Ereignisse =================
+  document.addEventListener("click", (e) => {
+    const t = e.target;
+    const fuelBtn = t.closest("[data-fuel]");
+    if (fuelBtn) { S.fuel = fuelBtn.dataset.fuel; saveS(); return render(); }
+    const sortBtn = t.closest("[data-sort]");
+    if (sortBtn) { S.sort = sortBtn.dataset.sort; saveS(); return render(); }
+    const tabBtn = t.closest("[data-tab]");
+    if (tabBtn) { R.tab = tabBtn.dataset.tab; if (R.tab === "favs" && R.favStations && Date.now() - R.favUpdate > 120000) R.favStations = null; return render(); }
+    const goto = t.closest("[data-goto]");
+    if (goto) { e.preventDefault(); R.tab = goto.dataset.goto; return render(); }
+    const star = t.closest("[data-star]");
+    if (star) {
+      const id = star.dataset.star;
+      const s = R.stations.find((x) => x.id === id) || (R.favStations || []).find((x) => x.id === id) || favs[id];
+      if (s) toggleFav(s);
+      return;
+    }
+    const place = t.closest("[data-place]");
+    if (place) return selectPlace(place.dataset.place);
+    const del = t.closest("[data-delplace]");
+    if (del) {
+      places = places.filter((p) => p.id !== del.dataset.delplace); store.set("places", places);
+      if (S.startMode === del.dataset.delplace) { S.startMode = "none"; saveS(); }
+      return render();
+    }
+    const delFav = t.closest("[data-delfav]");
+    if (delFav) { delete favs[delFav.dataset.delfav]; store.set("favs", favs); R.favStations = null; return render(); }
+    const dfuel = t.closest("[data-dfuel]");
+    if (dfuel) { detail.fuel = dfuel.dataset.dfuel; return renderDetail(); }
+    const act = t.closest("[data-act]")?.dataset.act;
+    if (act === "locate") return useLocation();
+    if (act === "saveplace") return savePlace();
+    if (act === "reloadfavs") { e.preventDefault(); return refreshFavs(true); }
+    const row = t.closest(".row");
+    if (row) {
+      const id = row.dataset.id;
+      const s = R.stations.find((x) => x.id === id) || (R.favStations || []).map((x) => ({ ...x, distance: R.center ? distKm(R.center, x) : null })).find((x) => x.id === id);
+      if (s) openStation(s);
+    }
   });
+  document.addEventListener("keydown", (e) => { if (e.key === "Enter" && e.target.classList?.contains("row")) e.target.click(); });
   $("searchForm").addEventListener("submit", (e) => { e.preventDefault(); search($("q").value); });
   $("btnLocate").onclick = useLocation;
-  $("btnSettings").onclick = openSettings;
-  $("btnCloseSettings").onclick = closeSettings;
-  $("dlgSettings").addEventListener("cancel", (e) => { e.preventDefault(); closeSettings(); });
+  $("btnView").onclick = () => { R.nearView = R.nearView === "list" ? "map" : "list"; render(); };
   $("btnCloseStation").onclick = () => $("dlgStation").close();
+  $("stStar").onclick = () => detail.st && toggleFav(detail.st);
   $("btnShowKey").onclick = () => { const i = $("apiKey"); i.type = i.type === "password" ? "text" : "password"; };
+  $("apiKey").addEventListener("change", () => { const was = isDemo(); S.apiKey = $("apiKey").value.trim(); saveS(); if (was !== isDemo()) modeChanged(); render(); });
+  $("demo").onchange = () => { const was = isDemo(); S.demo = $("demo").checked; saveS(); if (was !== isDemo()) modeChanged(); render(); };
   $("radius").oninput = (e) => { $("radiusLabel").textContent = e.target.value; };
-  $("btnView").onclick = () => {
-    state.view = state.view === "list" ? "map" : "list";
-    document.body.classList.toggle("show-map", state.view === "map");
-    $("icoMap").style.display = state.view === "map" ? "none" : "";
-    $("icoList").style.display = state.view === "map" ? "" : "none";
-    $("btnView").setAttribute("aria-label", state.view === "map" ? "Liste" : "Karte");
-    render();
+  $("radius").onchange = (e) => { S.radius = +e.target.value; saveS(); R.lastKey = null; if (R.center) refreshNear(true); };
+  $("onlyOpen").onchange = (e) => { S.onlyOpen = e.target.checked; saveS(); };
+  $("roundCoords").onchange = (e) => { S.roundCoords = e.target.checked; saveS(); R.lastKey = null; };
+  $("startMode").onchange = (e) => { S.startMode = e.target.value; saveS(); };
+  $("btnClearHistory").onclick = () => {
+    if (!confirm("Gesamten gespeicherten Preisverlauf löschen?")) return;
+    H = {}; store.set("history", H); render();
   };
-  $("list").addEventListener("click", (e) => {
-    const act = e.target.closest("[data-act]")?.dataset.act;
-    if (act === "settings") return openSettings();
-    if (act === "locate") return useLocation();
-    const id = e.target.closest(".row")?.dataset.id;
-    const s = id && state.stations.find((x) => x.id === id);
-    if (s) openStation(s);
+  document.addEventListener("visibilitychange", () => {
+    if (document.hidden) return;
+    if (R.tab === "near" && R.center) refreshNear();
+    if (R.tab === "favs") refreshFavs();
   });
-  // Beim Zurückkehren in die App aktualisieren (höchstens alle 2 Minuten)
-  document.addEventListener("visibilitychange", () => { if (!document.hidden && state.center) refresh(); });
 
+  // ================= Start =================
   render();
-  if (!state.apiKey) openSettings();
+  if (S.startMode === "gps") useLocation();
+  else if (places.some((p) => p.id === S.startMode)) selectPlace(S.startMode);
 })();
 </script>
 </body>
