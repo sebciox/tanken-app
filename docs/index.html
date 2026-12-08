@@ -918,6 +918,24 @@ table.prices .sm { display: block; font-size: 11px; color: var(--muted); }
       </div>
       <p class="hint" id="modeNote"></p>
 
+      <h2>Auf andere Geräte übertragen</h2>
+      <div class="card">
+        <div class="item">
+          <div class="sm">Ein Link mit Schlüssel, Lieblingsorten, Favoriten und Einstellungen. Lege ihn an einer sicheren Stelle ab
+            (z. B. Passwörter-App oder gesperrte Notiz) und öffne ihn auf jedem Gerät einmal. Der Teil hinter „#“ wird nie an einen Server gesendet.</div>
+          <button class="btn" id="btnShareSetup" type="button" style="width:100%">Einrichtungslink teilen / kopieren</button>
+          <div id="setupMsg" class="sm" style="margin-top:6px"></div>
+        </div>
+        <div class="item">
+          <div class="sm" style="margin-bottom:6px">Für die App auf dem Home-Bildschirm: Link hier einfügen</div>
+          <div class="field">
+            <input id="setupIn" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="https://…#setup=…">
+            <button class="btn" id="btnImportSetup" type="button" style="margin:0;padding:9px 12px">Übernehmen</button>
+          </div>
+        </div>
+      </div>
+      <p class="hint">Achtung: Wer den Link hat, kann deinen Schlüssel benutzen. Nicht öffentlich posten.</p>
+
       <h2>Favoriten</h2>
       <div class="card">
         <div class="item">
@@ -1722,6 +1740,47 @@ table.prices .sm { display: block; font-size: 11px; color: var(--muted); }
     if (R.tab === "near" && R.center) refreshNear();
     if (R.tab === "favs") refreshFavs();
   });
+
+  // ================= Einrichtung übertragen =================
+  const b64enc = (str) => btoa(String.fromCharCode(...new TextEncoder().encode(str))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+  const b64dec = (b) => new TextDecoder().decode(Uint8Array.from(atob(b.replace(/-/g, "+").replace(/_/g, "/")), (c) => c.charCodeAt(0)));
+  function setupLink() {
+    const { apiKey, fuel, radius, onlyOpen, roundCoords, sort, startMode } = S;
+    const data = { v: 1, k: apiKey, s: { fuel, radius, onlyOpen, roundCoords, sort, startMode }, p: places, f: favs };
+    return location.href.split("#")[0] + "#setup=" + b64enc(JSON.stringify(data));
+  }
+  function importSetup(text, ask = true) {
+    const m = String(text).match(/setup=([A-Za-z0-9_-]+)/);
+    if (!m) { alert("Das ist kein gültiger Einrichtungslink."); return false; }
+    let d;
+    try { d = JSON.parse(b64dec(m[1])); } catch { alert("Der Einrichtungslink ist beschädigt (vielleicht unvollständig kopiert)."); return false; }
+    if (ask && !confirm(`Einrichtung übernehmen?\n\n• API-Schlüssel: ${d.k ? "ja" : "nein"}\n• Lieblingsorte: ${(d.p || []).length}\n• Lieblingstankstellen: ${Object.keys(d.f || {}).length}\n\nVorhandene Favoriten bleiben erhalten.`)) return false;
+    const was = isDemo();
+    if (d.k) S.apiKey = String(d.k).trim();
+    Object.assign(S, d.s || {});
+    for (const p of d.p || []) if (!places.some((x) => x.id === p.id)) places.push(p);
+    Object.assign(favs, d.f || {});
+    saveS(); store.set("places", places); store.set("favs", favs);
+    R.favStations = null;
+    if (was !== isDemo()) modeChanged(); else render();
+    return true;
+  }
+  $("btnShareSetup").onclick = async () => {
+    if (!S.apiKey.trim() && !places.length && !Object.keys(favs).length) { $("setupMsg").textContent = "Es gibt noch nichts zu übertragen."; return; }
+    const url = setupLink();
+    try {
+      if (navigator.share) { await navigator.share({ title: "SpritCheck-Einrichtung", url }); $("setupMsg").textContent = "Geteilt."; return; }
+    } catch (e) { if (e.name === "AbortError") return; }
+    try { await navigator.clipboard.writeText(url); $("setupMsg").textContent = "Link in die Zwischenablage kopiert."; }
+    catch { $("setupIn").value = url; $("setupIn").select(); $("setupMsg").textContent = "Link steht im Feld unten – bitte kopieren."; }
+  };
+  $("btnImportSetup").onclick = () => { if (importSetup($("setupIn").value)) { $("setupIn").value = ""; $("setupMsg").textContent = "Einrichtung übernommen."; } };
+  // Beim Öffnen eines Einrichtungslinks: übernehmen und den Schlüssel sofort aus der Adresszeile entfernen
+  if (location.hash.includes("setup=")) {
+    const h = location.hash;
+    history.replaceState(null, "", location.pathname + location.search);
+    importSetup(h);
+  }
 
   // ================= Start =================
   render();
