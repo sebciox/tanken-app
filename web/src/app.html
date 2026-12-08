@@ -1,0 +1,474 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<title>SpritCheck</title>
+<meta name="description" content="Spritpreise in der Umgebung – ohne Werbung und Tracking">
+<meta name="theme-color" content="#0b6e4f">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="SpritCheck">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" type="image/png" href="icon-512.png">
+<link rel="manifest" href="manifest.webmanifest">
+<style>
+/*LEAFLET_CSS*/
+</style>
+<style>
+:root {
+  --bg: #f4f5f7; --card: #ffffff; --text: #16181d; --muted: #6b7280; --line: #e3e5ea;
+  --accent: #0b6e4f; --accent-soft: #e0f2ec; --cheap: #12a150; --closed: #c2410c; --err: #b91c1c;
+  color-scheme: light dark;
+}
+@media (prefers-color-scheme: dark) {
+  :root { --bg: #0f1115; --card: #1a1d23; --text: #f1f3f6; --muted: #9aa1ad; --line: #2a2e36;
+          --accent: #34c38f; --accent-soft: #163a2d; --cheap: #34d27a; --closed: #fb923c; --err: #f87171; }
+}
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+html, body { margin: 0; height: 100%; }
+body {
+  font: 16px/1.35 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  background: var(--bg); color: var(--text);
+  display: flex; flex-direction: column;
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left);
+}
+button, input { font: inherit; color: inherit; }
+header { display: flex; align-items: center; justify-content: space-between; padding: 10px 14px 4px; }
+header h1 { font-size: 20px; margin: 0; letter-spacing: -0.01em; }
+.icon-btn { background: none; border: 0; padding: 8px; border-radius: 10px; cursor: pointer; color: var(--accent); }
+.icon-btn svg { width: 24px; height: 24px; display: block; }
+.controls { padding: 6px 14px 10px; display: grid; gap: 10px; }
+.seg { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; background: var(--line); border-radius: 10px; padding: 2px; }
+.seg button { border: 0; background: none; padding: 7px 4px; border-radius: 8px; font-size: 14px; font-weight: 600; cursor: pointer; color: var(--muted); }
+.seg button[aria-pressed="true"] { background: var(--card); color: var(--text); box-shadow: 0 1px 3px rgba(0,0,0,.15); }
+.search { display: flex; gap: 8px; }
+.search form { flex: 1; display: flex; align-items: center; gap: 6px; background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 0 10px; }
+.search input { flex: 1; border: 0; background: none; padding: 10px 0; outline: none; min-width: 0; font-size: 16px; }
+.search .locate { background: var(--accent-soft); border: 0; border-radius: 10px; padding: 0 12px; color: var(--accent); cursor: pointer; }
+.search .locate svg { width: 22px; height: 22px; display: block; }
+.info { display: flex; justify-content: space-between; gap: 8px; font-size: 13px; color: var(--muted); min-height: 18px; }
+.info span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+main { flex: 1; position: relative; overflow: hidden; border-top: 1px solid var(--line); }
+#list { position: absolute; inset: 0; overflow-y: auto; -webkit-overflow-scrolling: touch; }
+#map { position: absolute; inset: 0; display: none; }
+body.show-map #map { display: block; }
+body.show-map #list { display: none; }
+.row { display: flex; align-items: center; gap: 14px; padding: 12px 14px; border-bottom: 1px solid var(--line); background: var(--card); width: 100%; border-left: 0; border-right: 0; border-top: 0; text-align: left; cursor: pointer; }
+.row:active { background: var(--accent-soft); }
+.price { width: 92px; flex: none; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.price b { font-size: 24px; letter-spacing: -0.02em; }
+.price sup { font-size: 13px; font-weight: 700; }
+.price small { font-size: 12px; color: var(--muted); margin-left: 2px; }
+.price.cheap { color: var(--cheap); }
+.price.none { color: var(--muted); font-size: 24px; }
+.meta { min-width: 0; flex: 1; }
+.meta .name { font-weight: 650; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.meta .addr { font-size: 14px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.meta .sub { font-size: 12px; margin-top: 2px; display: flex; gap: 8px; }
+.open { color: var(--cheap); } .closed { color: var(--closed); }
+.empty { padding: 40px 28px; text-align: center; color: var(--muted); }
+.empty h2 { color: var(--text); font-size: 19px; margin: 10px 0 6px; }
+.empty .big { font-size: 42px; }
+.btn { display: inline-block; margin-top: 14px; background: var(--accent); color: #fff; border: 0; border-radius: 10px; padding: 10px 18px; font-weight: 600; cursor: pointer; text-decoration: none; }
+.banner { position: absolute; left: 12px; right: 12px; top: 10px; z-index: 1000; background: var(--err); color: #fff; border-radius: 10px; padding: 10px 12px; font-size: 14px; display: none; }
+.banner.on { display: block; }
+.spinner { position: absolute; top: 50px; left: 50%; margin-left: -18px; z-index: 1000; width: 36px; height: 36px; border-radius: 50%; border: 4px solid var(--line); border-top-color: var(--accent); animation: spin .8s linear infinite; display: none; }
+.spinner.on { display: block; }
+@keyframes spin { to { transform: rotate(360deg); } }
+footer { font-size: 11px; color: var(--muted); text-align: center; padding: 6px 10px calc(6px + env(safe-area-inset-bottom)); border-top: 1px solid var(--line); }
+footer a { color: inherit; }
+/* Karten-Marker */
+.pm { background: #2563eb; color: #fff; font: 700 13px/1 -apple-system, "Segoe UI", sans-serif; font-variant-numeric: tabular-nums; padding: 5px 7px; border-radius: 8px; white-space: nowrap; box-shadow: 0 1px 4px rgba(0,0,0,.35); transform: translate(-50%, -100%); position: absolute; }
+.pm.cheap { background: #12a150; z-index: 10; }
+.pm.closed { background: #6b7280; }
+.leaflet-div-icon { background: none; border: 0; }
+.leaflet-container { background: var(--bg); }
+/* Dialoge */
+dialog { border: 0; border-radius: 16px; padding: 0; width: min(560px, 100vw - 20px); max-height: calc(100vh - 40px); background: var(--bg); color: var(--text); }
+dialog::backdrop { background: rgba(0,0,0,.45); }
+.dlg-head { display: flex; justify-content: space-between; align-items: center; padding: 14px 16px; position: sticky; top: 0; background: var(--bg); }
+.dlg-head h2 { margin: 0; font-size: 18px; }
+.dlg-head button { background: none; border: 0; color: var(--accent); font-weight: 700; cursor: pointer; font-size: 16px; }
+.dlg-body { padding: 0 16px 18px; }
+fieldset { border: 0; background: var(--card); border-radius: 12px; padding: 12px 14px; margin: 0 0 6px; }
+legend { font-size: 13px; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); padding: 10px 0 4px; float: left; width: 100%; }
+fieldset > *:not(legend) { clear: both; }
+.hint { font-size: 13px; color: var(--muted); margin: 6px 2px 14px; }
+.field { display: flex; gap: 8px; align-items: center; }
+.field input[type=text], .field input[type=password] { flex: 1; border: 1px solid var(--line); background: var(--bg); border-radius: 8px; padding: 9px 10px; font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 14px; min-width: 0; }
+.toggle { display: flex; justify-content: space-between; align-items: center; padding: 6px 0; gap: 12px; }
+.toggle input { width: 22px; height: 22px; accent-color: var(--accent); }
+input[type=range] { width: 100%; accent-color: var(--accent); }
+a { color: var(--accent); }
+.sheet .dlg-body a.btn { display: block; text-align: center; margin-top: 10px; }
+</style>
+</head>
+<body>
+<header>
+  <button class="icon-btn" id="btnSettings" aria-label="Einstellungen">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+  </button>
+  <h1>⛽ SpritCheck</h1>
+  <button class="icon-btn" id="btnView" aria-label="Karte">
+    <svg id="icoMap" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="1 6 1 22 8 18 16 22 23 18 23 2 16 6 8 2 1 6"/><line x1="8" y1="2" x2="8" y2="18"/><line x1="16" y1="6" x2="16" y2="22"/></svg>
+    <svg id="icoList" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" style="display:none"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><circle cx="3.5" cy="6" r="1"/><circle cx="3.5" cy="12" r="1"/><circle cx="3.5" cy="18" r="1"/></svg>
+  </button>
+</header>
+
+<div class="controls">
+  <div class="seg" id="fuelSeg" role="group" aria-label="Spritsorte">
+    <button data-fuel="e5">Super E5</button>
+    <button data-fuel="e10">Super E10</button>
+    <button data-fuel="diesel">Diesel</button>
+  </div>
+  <div class="search">
+    <form id="searchForm" role="search">
+      <span aria-hidden="true">🔍</span>
+      <input id="q" type="search" enterkeyhint="search" autocomplete="off" autocorrect="off" placeholder="PLZ, Ort oder Adresse">
+    </form>
+    <button class="locate" id="btnLocate" aria-label="Aktuellen Standort verwenden">
+      <svg viewBox="0 0 24 24" fill="currentColor"><path d="M21 3 3 10.53v.98l6.84 2.65L12.48 21h.98L21 3z"/></svg>
+    </button>
+  </div>
+  <div class="info"><span id="infoPlace"></span><span id="infoMeta"></span></div>
+</div>
+
+<main>
+  <div class="banner" id="banner" role="alert"></div>
+  <div class="spinner" id="spinner" aria-label="Lädt"></div>
+  <div id="list"></div>
+  <div id="map"></div>
+</main>
+
+<footer>
+  Preise: <a href="https://creativecommons.tankerkoenig.de" target="_blank" rel="noopener">MTS-K via Tankerkönig</a> (CC BY 4.0) ·
+  Karte: © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap-Mitwirkende</a>
+</footer>
+
+<dialog id="dlgSettings">
+  <div class="dlg-head"><h2>Einstellungen</h2><button id="btnCloseSettings">Fertig</button></div>
+  <div class="dlg-body">
+    <fieldset>
+      <legend>Tankerkönig-Schlüssel</legend>
+      <div class="field">
+        <input id="apiKey" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx">
+        <button class="icon-btn" id="btnShowKey" type="button" aria-label="Schlüssel anzeigen">👁</button>
+      </div>
+      <a class="btn" href="https://onboarding.tankerkoenig.de" target="_blank" rel="noopener">Kostenlosen Schlüssel beantragen</a>
+    </fieldset>
+    <p class="hint">Alle Tankstellen in Deutschland müssen ihre Preise an die Markttransparenzstelle (Bundeskartellamt) melden. Tankerkönig gibt diese Daten frei weiter. Der Schlüssel wird nur in diesem Browser auf deinem Gerät gespeichert.</p>
+
+    <fieldset>
+      <legend>Suche</legend>
+      <label>Umkreis: <b id="radiusLabel">5</b> km
+        <input id="radius" type="range" min="1" max="25" step="1">
+      </label>
+      <label class="toggle">Nur geöffnete Tankstellen <input id="onlyOpen" type="checkbox"></label>
+    </fieldset>
+
+    <fieldset>
+      <legend>Datenschutz</legend>
+      <label class="toggle">Standort vor dem Senden auf ca. 1 km runden <input id="roundCoords" type="checkbox"></label>
+    </fieldset>
+    <p class="hint">
+      Keine Werbung, kein Tracking, keine Cookies, keine Fremd-Skripte. Die App spricht nur mit
+      Tankerkönig (Preise), tile.openstreetmap.org (Kartenbilder) und nominatim.openstreetmap.org (nur bei Ortssuche).
+      Der Standort wird nur beim Tippen auf den Standort-Knopf abgefragt und nicht gespeichert; Entfernungen werden auf dem Gerät berechnet.
+    </p>
+  </div>
+</dialog>
+
+<dialog id="dlgStation" class="sheet">
+  <div class="dlg-head"><h2 id="stTitle"></h2><button id="btnCloseStation">Schließen</button></div>
+  <div class="dlg-body">
+    <div id="stAddr" class="hint" style="margin-top:0"></div>
+    <div id="stPrices"></div>
+    <a class="btn" id="stApple" target="_blank" rel="noopener">Route in Apple Karten</a>
+    <a class="btn" id="stOsm" target="_blank" rel="noopener" style="background:var(--card);color:var(--accent)">Auf OpenStreetMap ansehen</a>
+  </div>
+</dialog>
+
+<script>
+/*LEAFLET_JS*/
+</script>
+<script>
+"use strict";
+(() => {
+  const API = "https://creativecommons.tankerkoenig.de/json/list.php";
+  const NOMINATIM = "https://nominatim.openstreetmap.org/search";
+  const FUELS = { e5: "Super E5", e10: "Super E10", diesel: "Diesel" };
+  const $ = (id) => document.getElementById(id);
+
+  // ---------- Einstellungen (nur lokal im Browser) ----------
+  const store = {
+    get(k, d) { try { const v = localStorage.getItem("sc." + k); return v === null ? d : JSON.parse(v); } catch { return d; } },
+    set(k, v) { try { localStorage.setItem("sc." + k, JSON.stringify(v)); } catch {} },
+  };
+  const state = {
+    apiKey: store.get("apiKey", ""),
+    fuel: store.get("fuel", "e10"),
+    radius: store.get("radius", 5),
+    onlyOpen: store.get("onlyOpen", true),
+    roundCoords: store.get("roundCoords", true),
+    center: null, centerLabel: "", stations: [], lastUpdate: null,
+    lastKey: null, loading: false, view: "list",
+  };
+
+  // ---------- Hilfsfunktionen ----------
+  const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const titleCase = (s) => String(s || "").toLowerCase().replace(/(^|[\s\-(\/])(\p{L})/gu, (m, a, b) => a + b.toUpperCase());
+  const priceOf = (s, fuel = state.fuel) => (typeof s[fuel] === "number" && s[fuel] > 0 ? s[fuel] : null);
+  function priceParts(p) { const t = p.toFixed(3).replace(".", ","); return [t.slice(0, -1), t.slice(-1)]; }
+  const priceShort = (p) => (p == null ? "–" : priceParts(p).join(""));
+  function distKm(a, b) {
+    const R = 6371, r = Math.PI / 180;
+    const dLat = (b.lat - a.lat) * r, dLng = (b.lng - a.lng) * r;
+    const h = Math.sin(dLat / 2) ** 2 + Math.cos(a.lat * r) * Math.cos(b.lat * r) * Math.sin(dLng / 2) ** 2;
+    return 2 * R * Math.asin(Math.sqrt(h));
+  }
+  const fmtDist = (d) => (d < 1 ? Math.round(d * 1000) + " m" : d.toFixed(1).replace(".", ",") + " km");
+  const name = (s) => (s.brand && s.brand.trim()) || s.name || "Tankstelle";
+  function address(s) {
+    const street = [titleCase(s.street), (s.houseNumber || "").trim()].filter(Boolean).join(" ");
+    const plz = s.postCode ? String(s.postCode).padStart(5, "0") : "";
+    return [street, [plz, titleCase(s.place)].filter(Boolean).join(" ")].filter(Boolean).join(", ");
+  }
+
+  function showError(msg) { const b = $("banner"); b.textContent = msg; b.classList.toggle("on", !!msg); }
+  $("banner").onclick = () => showError("");
+  function setLoading(on) { state.loading = on; $("spinner").classList.toggle("on", on); }
+
+  // ---------- Datenquellen ----------
+  async function fetchStations(lat, lng, rad) {
+    const url = `${API}?lat=${lat.toFixed(4)}&lng=${lng.toFixed(4)}&rad=${Math.min(25, Math.max(1, rad)).toFixed(1)}`
+      + `&sort=dist&type=all&apikey=${encodeURIComponent(state.apiKey.trim())}`;
+    let res;
+    try {
+      res = await fetch(url, { credentials: "omit", cache: "no-store", referrerPolicy: "no-referrer" });
+    } catch {
+      throw new Error("Tankerkönig ist nicht erreichbar. Bitte Internetverbindung prüfen.");
+    }
+    const json = await res.json().catch(() => null);
+    if (!json) throw new Error(`Unerwartete Antwort von Tankerkönig (HTTP ${res.status}).`);
+    if (!json.ok) throw new Error("Tankerkönig meldet: " + (json.message || "unbekannter Fehler"));
+    return json.stations || [];
+  }
+
+  async function geocode(q) {
+    const url = `${NOMINATIM}?format=jsonv2&limit=1&countrycodes=de&accept-language=de&q=${encodeURIComponent(q)}`;
+    const res = await fetch(url, { credentials: "omit", referrerPolicy: "strict-origin" });
+    if (!res.ok) throw new Error("Ortssuche fehlgeschlagen.");
+    const arr = await res.json();
+    if (!arr.length) throw new Error("Ort nicht gefunden.");
+    return { lat: +arr[0].lat, lng: +arr[0].lon, label: arr[0].display_name.split(",").slice(0, 3).join(",") };
+  }
+
+  function locate() {
+    return new Promise((resolve, reject) => {
+      if (!navigator.geolocation) return reject(new Error("Dieser Browser kann keinen Standort ermitteln."));
+      navigator.geolocation.getCurrentPosition(
+        (p) => resolve({ lat: p.coords.latitude, lng: p.coords.longitude }),
+        (e) => reject(new Error(e.code === 1
+          ? "Standortzugriff verweigert. Erlaube ihn in den iPhone-Einstellungen (Datenschutz › Ortungsdienste › Safari-Websites) oder tippe einen Ort ein."
+          : "Standort konnte nicht ermittelt werden.")),
+        { enableHighAccuracy: false, timeout: 15000, maximumAge: 60000 });
+    });
+  }
+
+  // ---------- Ablauf ----------
+  async function refresh(force = false) {
+    if (!state.center) return render();
+    if (!state.apiKey.trim()) { render(); return openSettings(); }
+    let { lat, lng } = state.center;
+    if (state.roundCoords) { lat = Math.round(lat * 100) / 100; lng = Math.round(lng * 100) / 100; }
+    const key = `${lat},${lng},${state.radius}`;
+    // Tankerkönig bittet um sparsame Abfragen: gleiche Anfrage 2 Minuten wiederverwenden.
+    if (!force && key === state.lastKey && Date.now() - state.lastUpdate < 120000) return render();
+    showError(""); setLoading(true);
+    try {
+      const reqRadius = state.roundCoords ? state.radius + 1 : state.radius;
+      const raw = await fetchStations(lat, lng, reqRadius);
+      state.stations = raw
+        .map((s) => ({ ...s, distance: distKm(state.center, { lat: s.lat, lng: s.lng }) }))
+        .filter((s) => s.distance <= state.radius);
+      state.lastKey = key; state.lastUpdate = Date.now();
+    } catch (e) { showError(e.message); }
+    finally { setLoading(false); render(); }
+  }
+
+  async function useLocation() {
+    showError(""); setLoading(true);
+    try {
+      state.center = await locate();
+      state.centerLabel = "Aktueller Standort";
+      $("q").value = "";
+      await refresh(true);
+    } catch (e) { showError(e.message); render(); }
+    finally { setLoading(false); }
+  }
+
+  async function search(q) {
+    q = q.trim(); if (!q) return;
+    $("q").blur(); showError(""); setLoading(true);
+    try {
+      const r = await geocode(q);
+      state.center = { lat: r.lat, lng: r.lng }; state.centerLabel = r.label;
+      await refresh(true);
+    } catch (e) { showError(e.message); }
+    finally { setLoading(false); }
+  }
+
+  function visibleStations() {
+    return state.stations
+      .filter((s) => !state.onlyOpen || s.isOpen)
+      .sort((a, b) => {
+        const pa = priceOf(a), pb = priceOf(b);
+        if (pa != null && pb != null && pa !== pb) return pa - pb;
+        if (pa != null && pb == null) return -1;
+        if (pa == null && pb != null) return 1;
+        return a.distance - b.distance;
+      });
+  }
+
+  // ---------- Darstellung ----------
+  function render() {
+    document.querySelectorAll("#fuelSeg button").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.fuel === state.fuel)));
+    $("infoPlace").textContent = state.center ? state.centerLabel : "";
+    $("infoMeta").textContent = state.center
+      ? `${state.radius} km` + (state.lastUpdate ? " · " + new Date(state.lastUpdate).toLocaleTimeString("de-DE", { hour: "2-digit", minute: "2-digit" }) : "")
+      : "";
+
+    const list = $("list");
+    if (!state.apiKey.trim()) {
+      list.innerHTML = `<div class="empty"><div class="big">🔑</div><h2>Schlüssel fehlt</h2>
+        Die Preise kommen von der Markttransparenzstelle über Tankerkönig. Dafür brauchst du einen kostenlosen Schlüssel.<br>
+        <button class="btn" data-act="settings">Einstellungen öffnen</button></div>`;
+    } else if (!state.center) {
+      list.innerHTML = `<div class="empty"><div class="big">⛽</div><h2>Wo bist du?</h2>
+        Tippe auf den Standort-Knopf oder gib oben eine PLZ bzw. einen Ort ein.<br>
+        <button class="btn" data-act="locate">Standort verwenden</button></div>`;
+    } else {
+      const items = visibleStations();
+      const cheapest = Math.min(...items.filter((s) => s.isOpen).map((s) => priceOf(s)).filter((p) => p != null));
+      if (!items.length && !state.loading) {
+        list.innerHTML = `<div class="empty"><div class="big">🤷</div><h2>Keine Tankstellen</h2>Vergrößere den Umkreis in den Einstellungen.</div>`;
+      } else {
+        list.innerHTML = items.map((s) => {
+          const p = priceOf(s);
+          const priceHtml = p == null
+            ? `<div class="price none">–</div>`
+            : (() => { const [m, t] = priceParts(p); return `<div class="price${s.isOpen && p === cheapest ? " cheap" : ""}"><b>${m}</b><sup>${t}</sup><small>€</small></div>`; })();
+          return `<button class="row" data-id="${esc(s.id)}">${priceHtml}
+            <div class="meta"><div class="name">${esc(name(s))}</div>
+            <div class="addr">${esc(address(s))}</div>
+            <div class="sub"><span>${fmtDist(s.distance)}</span><span class="${s.isOpen ? "open" : "closed"}">${s.isOpen ? "geöffnet" : "geschlossen"}</span></div></div></button>`;
+        }).join("");
+      }
+      if (state.view === "map") renderMap(items, cheapest);
+    }
+  }
+
+  // ---------- Karte (Leaflet + OSM-Kacheln) ----------
+  let map, markerLayer, circle, centerMarker, lastCenterKey;
+  function renderMap(items, cheapest) {
+    if (!map) {
+      map = L.map("map", { zoomControl: false, attributionControl: true });
+      L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
+        maxZoom: 19,
+        attribution: '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
+      }).addTo(map);
+      map.attributionControl.setPrefix(false);
+      markerLayer = L.layerGroup().addTo(map);
+    }
+    setTimeout(() => map.invalidateSize(), 0);
+    const c = state.center;
+    const ck = `${c.lat},${c.lng},${state.radius}`;
+    if (ck !== lastCenterKey) {
+      lastCenterKey = ck;
+      if (circle) circle.remove();
+      if (centerMarker) centerMarker.remove();
+      map.fitBounds(L.latLng(c.lat, c.lng).toBounds(state.radius * 2000), { padding: [10, 10] });
+      circle = L.circle([c.lat, c.lng], { radius: state.radius * 1000, color: "#2563eb", weight: 1.5, fillOpacity: 0.05, interactive: false }).addTo(map);
+      centerMarker = L.circleMarker([c.lat, c.lng], { radius: 7, color: "#fff", weight: 3, fillColor: "#dc2626", fillOpacity: 1 }).addTo(map);
+    }
+    markerLayer.clearLayers();
+    items.slice().reverse().forEach((s) => {
+      const p = priceOf(s);
+      const cls = s.isOpen ? (p != null && p === cheapest ? "pm cheap" : "pm") : "pm closed";
+      const m = L.marker([s.lat, s.lng], {
+        icon: L.divIcon({ className: "", html: `<div class="${cls}">${priceShort(p)}</div>`, iconSize: [0, 0] }),
+        zIndexOffset: cls.includes("cheap") ? 1000 : 0,
+        title: `${name(s)} – ${priceShort(p)} €`,
+      });
+      m.on("click", () => openStation(s));
+      markerLayer.addLayer(m);
+    });
+  }
+
+  // ---------- Dialoge ----------
+  function openSettings() {
+    $("apiKey").value = state.apiKey;
+    $("radius").value = state.radius; $("radiusLabel").textContent = state.radius;
+    $("onlyOpen").checked = state.onlyOpen; $("roundCoords").checked = state.roundCoords;
+    if (!$("dlgSettings").open) $("dlgSettings").showModal();
+  }
+  function closeSettings() {
+    const before = state.apiKey + state.radius + state.roundCoords;
+    state.apiKey = $("apiKey").value.trim(); store.set("apiKey", state.apiKey);
+    state.radius = +$("radius").value; store.set("radius", state.radius);
+    state.onlyOpen = $("onlyOpen").checked; store.set("onlyOpen", state.onlyOpen);
+    state.roundCoords = $("roundCoords").checked; store.set("roundCoords", state.roundCoords);
+    $("dlgSettings").close();
+    if (before !== state.apiKey + state.radius + state.roundCoords) refresh(true); else render();
+  }
+  function openStation(s) {
+    $("stTitle").textContent = name(s);
+    $("stAddr").textContent = address(s) + " · " + fmtDist(s.distance) + (s.isOpen ? " · geöffnet" : " · geschlossen");
+    $("stPrices").innerHTML = Object.entries(FUELS).map(([k, label]) =>
+      `<div class="toggle"><span>${label}</span><b>${priceShort(priceOf(s, k))}${priceOf(s, k) != null ? " €" : ""}</b></div>`).join("");
+    $("stApple").href = `https://maps.apple.com/?daddr=${s.lat},${s.lng}&dirflg=d`;
+    $("stOsm").href = `https://www.openstreetmap.org/?mlat=${s.lat}&mlon=${s.lng}#map=18/${s.lat}/${s.lng}`;
+    $("dlgStation").showModal();
+  }
+
+  // ---------- Ereignisse ----------
+  $("fuelSeg").addEventListener("click", (e) => {
+    const f = e.target.closest("button")?.dataset.fuel; if (!f) return;
+    state.fuel = f; store.set("fuel", f); render();
+  });
+  $("searchForm").addEventListener("submit", (e) => { e.preventDefault(); search($("q").value); });
+  $("btnLocate").onclick = useLocation;
+  $("btnSettings").onclick = openSettings;
+  $("btnCloseSettings").onclick = closeSettings;
+  $("dlgSettings").addEventListener("cancel", (e) => { e.preventDefault(); closeSettings(); });
+  $("btnCloseStation").onclick = () => $("dlgStation").close();
+  $("btnShowKey").onclick = () => { const i = $("apiKey"); i.type = i.type === "password" ? "text" : "password"; };
+  $("radius").oninput = (e) => { $("radiusLabel").textContent = e.target.value; };
+  $("btnView").onclick = () => {
+    state.view = state.view === "list" ? "map" : "list";
+    document.body.classList.toggle("show-map", state.view === "map");
+    $("icoMap").style.display = state.view === "map" ? "none" : "";
+    $("icoList").style.display = state.view === "map" ? "" : "none";
+    $("btnView").setAttribute("aria-label", state.view === "map" ? "Liste" : "Karte");
+    render();
+  };
+  $("list").addEventListener("click", (e) => {
+    const act = e.target.closest("[data-act]")?.dataset.act;
+    if (act === "settings") return openSettings();
+    if (act === "locate") return useLocation();
+    const id = e.target.closest(".row")?.dataset.id;
+    const s = id && state.stations.find((x) => x.id === id);
+    if (s) openStation(s);
+  });
+  // Beim Zurückkehren in die App aktualisieren (höchstens alle 2 Minuten)
+  document.addEventListener("visibilitychange", () => { if (!document.hidden && state.center) refresh(); });
+
+  render();
+  if (!state.apiKey) openSettings();
+})();
+</script>
+</body>
+</html>

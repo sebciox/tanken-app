@@ -1,0 +1,19 @@
+{
+  "name": "SpritCheck",
+  "short_name": "SpritCheck",
+  "description": "Spritpreise in der Umgebung – ohne Werbung und Tracking",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#0b6e4f",
+  "theme_color": "#0b6e4f",
+  "lang": "de",
+  "icons": [
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}
