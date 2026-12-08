@@ -41,13 +41,15 @@ a { color: var(--accent); }
 [hidden] { display: none !important; }
 
 /* Kopf */
-header { padding: 8px 14px 8px; display: grid; gap: 8px; }
+header { padding: 8px 14px 8px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; }
+html, body { overflow-x: hidden; }
+.page { overflow-x: hidden; }
 .titlebar { display: flex; align-items: center; justify-content: space-between; min-height: 40px; }
 .titlebar h1 { font-size: 20px; margin: 0; letter-spacing: -0.01em; }
 .icon-btn { background: none; border: 0; padding: 8px; border-radius: 10px; cursor: pointer; color: var(--accent); min-width: 40px; }
 .icon-btn svg { width: 24px; height: 24px; display: block; }
 .seg { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; background: var(--line); border-radius: 10px; padding: 2px; }
-.seg button { border: 0; background: none; padding: 7px 4px; border-radius: 8px; font-size: 14px; font-weight: 600; cursor: pointer; color: var(--muted); }
+.seg button { border: 0; background: none; padding: 7px 4px; white-space: nowrap; border-radius: 8px; font-size: 14px; font-weight: 600; cursor: pointer; color: var(--muted); }
 .seg button[aria-pressed="true"] { background: var(--card); color: var(--text); box-shadow: 0 1px 3px rgba(0,0,0,.15); }
 .seg.small button { padding: 4px; font-size: 13px; }
 .sortrow { display: flex; align-items: center; gap: 10px; font-size: 13px; color: var(--muted); }
@@ -59,11 +61,11 @@ header { padding: 8px 14px 8px; display: grid; gap: 8px; }
 main { flex: 1; position: relative; overflow: hidden; border-top: 1px solid var(--line); }
 .page { position: absolute; inset: 0; display: flex; flex-direction: column; }
 .scroll { flex: 1; overflow-y: auto; -webkit-overflow-scrolling: touch; position: relative; }
-.near-top { padding: 10px 14px 6px; display: grid; gap: 8px; }
+.near-top { padding: 10px 14px 6px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; }
 .search { display: flex; gap: 8px; }
-.search form { flex: 1; display: flex; align-items: center; gap: 6px; background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 0 10px; }
+.search form { flex: 1; min-width: 0; display: flex; align-items: center; gap: 6px; background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 0 10px; }
 .search input { flex: 1; border: 0; background: none; padding: 10px 0; outline: none; min-width: 0; font-size: 16px; }
-.search .locate { background: var(--accent-soft); border: 0; border-radius: 10px; padding: 0 12px; color: var(--accent); cursor: pointer; }
+.search .locate { flex: none; background: var(--accent-soft); border: 0; border-radius: 10px; padding: 0 12px; color: var(--accent); cursor: pointer; }
 .search .locate svg { width: 22px; height: 22px; display: block; }
 .chips { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; }
 .chips:empty { display: none; }
@@ -71,7 +73,8 @@ main { flex: 1; position: relative; overflow: hidden; border-top: 1px solid var(
 .chip.on { background: var(--accent); border-color: var(--accent); color: #fff; }
 .chip.add { color: var(--accent); border-style: dashed; }
 .info { display: flex; justify-content: space-between; gap: 8px; font-size: 13px; color: var(--muted); }
-.info span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.info span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+.info span:last-child { flex: none; white-space: nowrap; }
 .near-body { flex: 1; position: relative; border-top: 1px solid var(--line); }
 #map { position: absolute; inset: 0; }
 
@@ -111,7 +114,7 @@ main { flex: 1; position: relative; overflow: hidden; border-top: 1px solid var(
 .btn { display: inline-block; margin-top: 14px; background: var(--accent); color: #fff; border: 0; border-radius: 10px; padding: 10px 18px; font-weight: 600; cursor: pointer; text-decoration: none; text-align: center; }
 .btn.secondary { background: var(--card); color: var(--accent); border: 1px solid var(--line); }
 .btn.danger { background: var(--card); color: var(--err); border: 1px solid var(--line); }
-.banner { position: absolute; left: 12px; right: 12px; top: 10px; z-index: 1000; background: var(--err); color: #fff; border-radius: 10px; padding: 10px 12px; font-size: 14px; display: none; }
+.banner { position: absolute; left: 12px; right: 12px; bottom: 12px; z-index: 1000; background: var(--err); color: #fff; border-radius: 10px; padding: 10px 12px; font-size: 14px; display: none; }
 .banner.on { display: block; }
 .spinner { position: absolute; top: 60px; left: 50%; margin-left: -18px; z-index: 1000; width: 36px; height: 36px; border-radius: 50%; border: 4px solid var(--line); border-top-color: var(--accent); animation: spin .8s linear infinite; display: none; }
 .spinner.on { display: block; }
@@ -198,13 +201,13 @@ table.prices .sm { display: block; font-size: 11px; color: var(--muted); }
     </div>
     <div class="sortrow">Sortieren
       <div class="seg small" id="sortSeg" role="group" aria-label="Sortierung">
-        <button data-sort="price">nach Preis</button><button data-sort="dist">nach Entfernung</button>
+        <button data-sort="price">Preis</button><button data-sort="dist">Entfernung</button>
       </div>
     </div>
   </div>
 </header>
 <div class="demo-banner" id="demoBanner" hidden>
-  <b>Demo-Modus:</b> echte Tankstellen aus OpenStreetMap, <b>Preise und Verlauf simuliert</b>. <a href="#" data-goto="settings">Schlüssel eintragen</a>
+  <b>Demo:</b> Preise simuliert · <a href="#" data-goto="settings">Schlüssel eintragen</a>
 </div>
 
 <main>
@@ -323,7 +326,9 @@ table.prices .sm { display: block; font-size: 11px; color: var(--muted); }
 "use strict";
 (() => {
   const API = "https://creativecommons.tankerkoenig.de/json/";
-  const OVERPASS = "https://overpass-api.de/api/interpreter";
+  // Mehrere Overpass-Server: der Hauptserver ist oft ausgelastet.
+  const OVERPASS = ["https://overpass-api.de/api/interpreter", "https://overpass.private.coffee/api/interpreter",
+                    "https://overpass.kumi.systems/api/interpreter"];
   const NOMINATIM = "https://nominatim.openstreetmap.org/search";
   const FUELS = { e5: "Super E5", e10: "Super E10", diesel: "Diesel" };
   const FUEL_SHORT = { e5: "E5", e10: "E10", diesel: "Diesel" };
@@ -378,16 +383,25 @@ table.prices .sm { display: block; font-size: 11px; color: var(--muted); }
   const META_KEYS = ["id", "src", "name", "brand", "street", "houseNumber", "postCode", "place", "lat", "lng", "open247", "noDiesel"];
   const meta = (s) => Object.fromEntries(META_KEYS.filter((k) => s[k] !== undefined).map((k) => [k, s[k]]));
 
-  function showError(msg) { const b = $("banner"); b.textContent = msg || ""; b.classList.toggle("on", !!msg); }
+  let errTimer;
+  function showError(msg) {
+    const b = $("banner"); b.textContent = msg || ""; b.classList.toggle("on", !!msg);
+    clearTimeout(errTimer); if (msg) errTimer = setTimeout(() => b.classList.remove("on"), 12000);
+  }
   $("banner").onclick = () => showError("");
   function busy(d) { R.busy = Math.max(0, R.busy + d); $("spinner").classList.toggle("on", R.busy > 0); }
 
-  async function getJSON(url, opts = {}) {
+  async function getJSON(url, opts = {}, timeoutMs = 20000) {
+    const ctrl = new AbortController(), timer = setTimeout(() => ctrl.abort(), timeoutMs);
     let res;
-    try { res = await fetch(url, { credentials: "omit", cache: "no-store", referrerPolicy: "no-referrer", ...opts }); }
-    catch { throw new Error("Server nicht erreichbar. Bitte Internetverbindung prüfen."); }
-    if (!res.ok) throw new Error(`Serverfehler (HTTP ${res.status}).`);
-    return res.json();
+    try { res = await fetch(url, { credentials: "omit", cache: "no-store", referrerPolicy: "no-referrer", signal: ctrl.signal, ...opts }); }
+    catch (e) {
+      throw new Error(e.name === "AbortError" ? "Zeitüberschreitung – der Server antwortet nicht."
+        : "Server nicht erreichbar (Internetverbindung oder Inhaltsblocker?).");
+    } finally { clearTimeout(timer); }
+    if (!res.ok) throw new Error(res.status === 429 ? "Server ausgelastet (HTTP 429)."
+      : res.status >= 500 ? `Server überlastet (HTTP ${res.status}).` : `Serverfehler (HTTP ${res.status}).`);
+    try { return await res.json(); } catch { throw new Error("Unerwartete Antwort vom Server."); }
   }
 
   // ================= Echte Daten: Tankerkönig (MTS-K) =================
@@ -416,15 +430,28 @@ table.prices .sm { display: block; font-size: 11px; color: var(--muted); }
   // ================= Demo: Tankstellen aus OSM, Preise simuliert =================
   async function osmStations(lat, lng, radKm) {
     const q = `[out:json][timeout:25];nwr["amenity"="fuel"](around:${Math.round(radKm * 1000)},${lat.toFixed(4)},${lng.toFixed(4)});out center tags 200;`;
-    const j = await getJSON(OVERPASS, { method: "POST", body: "data=" + encodeURIComponent(q),
-      headers: { "Content-Type": "application/x-www-form-urlencoded" } });
-    return (j.elements || []).map((e) => {
+    // Ergebnis eine Woche lang auf dem Gerät merken – Tankstellen ändern sich selten.
+    const ck = `${lat.toFixed(2)},${lng.toFixed(2)},${Math.round(radKm)}`;
+    const cache = store.get("osmCache", {});
+    if (cache[ck] && Date.now() - cache[ck].t < 7 * DAY) return cache[ck].s;
+    let j, lastErr;
+    for (const server of OVERPASS) {
+      try { j = await getJSON(server + "?data=" + encodeURIComponent(q), { cache: "default" }, 15000); break; }
+      catch (e) { lastErr = e; }
+    }
+    if (!j) throw lastErr;
+    const list = (j.elements || []).map((e) => {
       const t = e.tags || {}, la = e.lat ?? e.center?.lat, lo = e.lon ?? e.center?.lon;
       if (la == null || lo == null) return null;
       return { id: `osm-${e.type[0]}${e.id}`, src: "osm", name: t.name || "", brand: t.brand || t.operator || "",
         street: t["addr:street"] || "", houseNumber: t["addr:housenumber"] || "", postCode: t["addr:postcode"] || "",
         place: t["addr:city"] || "", lat: la, lng: lo, open247: t.opening_hours === "24/7", noDiesel: t["fuel:diesel"] === "no" };
     }).filter(Boolean);
+    cache[ck] = { t: Date.now(), s: list };
+    const keys = Object.keys(cache).sort((a, b) => cache[b].t - cache[a].t);
+    keys.slice(15).forEach((k) => delete cache[k]);   // höchstens 15 Gebiete merken
+    store.set("osmCache", cache);
+    return list;
   }
   function hash(str) { let h = 2166136261; for (let i = 0; i < str.length; i++) h = Math.imul(h ^ str.charCodeAt(i), 16777619); return h >>> 0; }
   function rand(seed) {
@@ -533,11 +560,11 @@ table.prices .sm { display: block; font-size: 11px; color: var(--muted); }
     showError(""); busy(+1);
     try {
       const rad = S.radius + (S.roundCoords ? 1 : 0);
-      let list;
+      let list, fake = false;
       if (isDemo()) {
         let base;
         try { base = await osmStations(lat, lng, rad); }
-        catch { base = fakeStations(R.center, S.radius); showError("OpenStreetMap war nicht erreichbar – es werden Beispiel-Tankstellen angezeigt."); }
+        catch (e) { fake = true; base = fakeStations(R.center, S.radius); showError("Tankstellen von OpenStreetMap konnten nicht geladen werden: " + e.message + " Es werden erfundene Beispiel-Tankstellen angezeigt. Tippe oben auf ↻, um es erneut zu versuchen."); }
         const now = Date.now();
         list = base.map((s) => withDemoPrices(s, now));
       } else {
@@ -548,7 +575,7 @@ table.prices .sm { display: block; font-size: 11px; color: var(--muted); }
       let favChanged = false;
       for (const s of R.stations) if (favs[s.id]) { favs[s.id] = meta(s); favChanged = true; }
       if (favChanged) store.set("favs", favs);
-      R.lastKey = key; R.lastUpdate = Date.now();
+      R.lastKey = fake ? null : key; R.lastUpdate = Date.now();
     } catch (e) { showError(e.message); }
     finally { busy(-1); render(); }
   }
@@ -676,7 +703,8 @@ table.prices .sm { display: block; font-size: 11px; color: var(--muted); }
     $("chips").innerHTML = places.map((p) => `<button class="chip${active === p ? " on" : ""}" data-place="${esc(p.id)}">📍 ${esc(p.name)}</button>`).join("")
       + (R.center && !active ? `<button class="chip add" data-act="saveplace">＋ Ort merken</button>` : "");
     $("infoPlace").textContent = R.center ? R.centerLabel : "";
-    $("infoMeta").textContent = R.center ? `${S.radius} km` + (R.lastUpdate ? " · " + hhmm(R.lastUpdate) : "") : "";
+    $("infoMeta").innerHTML = R.center ? `${S.radius} km` + (R.lastUpdate ? " · " + hhmm(R.lastUpdate) : "")
+      + ` · <a href="#" data-act="reload" aria-label="Neu laden" style="text-decoration:none;font-size:15px">↻</a>` : "";
 
     const showMap = R.nearView === "map" && R.center;
     $("map").hidden = !showMap; $("nearList").hidden = !!showMap;
@@ -927,6 +955,7 @@ table.prices .sm { display: block; font-size: 11px; color: var(--muted); }
     if (act === "locate") return useLocation();
     if (act === "saveplace") return savePlace();
     if (act === "reloadfavs") { e.preventDefault(); return refreshFavs(true); }
+    if (act === "reload") { e.preventDefault(); return refreshNear(true); }
     const row = t.closest(".row");
     if (row) {
       const id = row.dataset.id;
