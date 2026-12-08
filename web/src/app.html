@@ -428,26 +428,64 @@ table.prices .sm { display: block; font-size: 11px; color: var(--muted); }
   }
 
   // ================= Demo: Tankstellen aus OSM, Preise simuliert =================
-  async function osmStations(lat, lng, radKm) {
+  // Quelle 1: Overpass (vollständig). Quelle 2: Nominatim (max. 50 Treffer je Abfrage).
+  let overpassDownUntil = 0;
+  R.osmSource = ""; R.osmProblem = "";
+  async function overpassStations(lat, lng, radKm) {
     const q = `[out:json][timeout:25];nwr["amenity"="fuel"](around:${Math.round(radKm * 1000)},${lat.toFixed(4)},${lng.toFixed(4)});out center tags 200;`;
-    // Ergebnis eine Woche lang auf dem Gerät merken – Tankstellen ändern sich selten.
-    const ck = `${lat.toFixed(2)},${lng.toFixed(2)},${Math.round(radKm)}`;
-    const cache = store.get("osmCache", {});
-    if (cache[ck] && Date.now() - cache[ck].t < 7 * DAY) return cache[ck].s;
     let j, lastErr;
     for (const server of OVERPASS) {
-      try { j = await getJSON(server + "?data=" + encodeURIComponent(q), { cache: "default" }, 15000); break; }
+      try { j = await getJSON(server + "?data=" + encodeURIComponent(q), { cache: "default" }, 10000); break; }
       catch (e) { lastErr = e; }
     }
     if (!j) throw lastErr;
-    const list = (j.elements || []).map((e) => {
+    return (j.elements || []).map((e) => {
       const t = e.tags || {}, la = e.lat ?? e.center?.lat, lo = e.lon ?? e.center?.lon;
       if (la == null || lo == null) return null;
       return { id: `osm-${e.type[0]}${e.id}`, src: "osm", name: t.name || "", brand: t.brand || t.operator || "",
         street: t["addr:street"] || "", houseNumber: t["addr:housenumber"] || "", postCode: t["addr:postcode"] || "",
         place: t["addr:city"] || "", lat: la, lng: lo, open247: t.opening_hours === "24/7", noDiesel: t["fuel:diesel"] === "no" };
     }).filter(Boolean);
-    cache[ck] = { t: Date.now(), s: list };
+  }
+  async function nominatimStations(lat, lng, radKm) {
+    const dLat = radKm / 111.2, dLng = radKm / (111.2 * Math.cos((lat * Math.PI) / 180));
+    const box = [lng - dLng, lat + dLat, lng + dLng, lat - dLat].map((v) => v.toFixed(4)).join(",");
+    const found = new Map();
+    // "Tankstelle" ist bei Nominatim ein Suchbegriff für amenity=fuel
+    for (const term of ["Tankstelle", "fuel"]) {
+      const url = `${NOMINATIM}?format=jsonv2&q=${term}&viewbox=${box}&bounded=1&limit=50&addressdetails=1&extratags=1&accept-language=de`;
+      let arr;
+      try { arr = await getJSON(url, { referrerPolicy: "strict-origin", cache: "default" }, 15000); }
+      catch (e) { if (found.size) break; throw e; }
+      for (const r of arr) {
+        if ((r.category || r.class) !== "amenity" || r.type !== "fuel") continue;
+        const a = r.address || {}, x = r.extratags || {};
+        const id = `osm-${(r.osm_type || "n")[0]}${r.osm_id}`;
+        found.set(id, { id, src: "osm", name: r.name || "", brand: x.brand || x.operator || "",
+          street: a.road || "", houseNumber: a.house_number || "", postCode: a.postcode || "",
+          place: a.city || a.town || a.village || a.suburb || "", lat: +r.lat, lng: +r.lon,
+          open247: x.opening_hours === "24/7", noDiesel: x["fuel:diesel"] === "no" });
+      }
+      if (arr.length < 50) break;          // alles gefunden
+      await new Promise((ok) => setTimeout(ok, 1100));   // Nominatim: max. 1 Anfrage/Sekunde
+    }
+    return [...found.values()];
+  }
+  async function osmStations(lat, lng, radKm) {
+    // Ergebnis eine Woche lang auf dem Gerät merken – Tankstellen ändern sich selten.
+    const ck = `${lat.toFixed(2)},${lng.toFixed(2)},${Math.round(radKm)}`;
+    const cache = store.get("osmCache", {});
+    if (cache[ck] && Date.now() - cache[ck].t < 7 * DAY) { R.osmSource = cache[ck].src || "OpenStreetMap"; R.osmProblem = ""; return cache[ck].s; }
+    let list = null; R.osmProblem = "";
+    if (Date.now() > overpassDownUntil) {
+      try { list = await overpassStations(lat, lng, radKm); R.osmSource = "OpenStreetMap (Overpass)"; }
+      catch (e) { R.osmProblem = "Overpass: " + e.message; overpassDownUntil = Date.now() + 10 * 60000; }
+    } else R.osmProblem = "Overpass zuletzt nicht erreichbar";
+    if (!list) {
+      try { list = await nominatimStations(lat, lng, radKm); R.osmSource = "OpenStreetMap (Nominatim)"; }
+      catch (e) { throw new Error(`${R.osmProblem} · Nominatim: ${e.message}`); }
+    }
+    cache[ck] = { t: Date.now(), s: list, src: R.osmSource };
     const keys = Object.keys(cache).sort((a, b) => cache[b].t - cache[a].t);
     keys.slice(15).forEach((k) => delete cache[k]);   // höchstens 15 Gebiete merken
     store.set("osmCache", cache);
@@ -564,7 +602,7 @@ table.prices .sm { display: block; font-size: 11px; color: var(--muted); }
       if (isDemo()) {
         let base;
         try { base = await osmStations(lat, lng, rad); }
-        catch (e) { fake = true; base = fakeStations(R.center, S.radius); showError("Tankstellen von OpenStreetMap konnten nicht geladen werden: " + e.message + " Es werden erfundene Beispiel-Tankstellen angezeigt. Tippe oben auf ↻, um es erneut zu versuchen."); }
+        catch (e) { fake = true; R.osmSource = "erfundene Beispiele, nicht"; R.osmProblem = e.message; base = fakeStations(R.center, S.radius); showError("Tankstellen von OpenStreetMap konnten nicht geladen werden: " + e.message + " Es werden erfundene Beispiel-Tankstellen angezeigt. Tippe oben auf ↻, um es erneut zu versuchen."); }
         const now = Date.now();
         list = base.map((s) => withDemoPrices(s, now));
       } else {
@@ -681,7 +719,7 @@ table.prices .sm { display: block; font-size: 11px; color: var(--muted); }
       <button class="star${fav ? " on" : ""}" data-star="${esc(s.id)}" aria-label="${fav ? "Favorit entfernen" : "Als Favorit merken"}">${fav ? "★" : "☆"}</button></div>`;
   }
   const sourceNote = () => `<div class="listnote">${isDemo()
-    ? "Demo: Tankstellen © OpenStreetMap-Mitwirkende · Preise simuliert"
+    ? `Demo: Preise simuliert · Tankstellen: ${esc(R.osmSource || "Beispiele")} © OpenStreetMap-Mitwirkende${R.osmProblem ? "<br>Hinweis: " + esc(R.osmProblem) : ""}`
     : 'Preise: <a href="https://creativecommons.tankerkoenig.de" target="_blank" rel="noopener">MTS-K via Tankerkönig</a> (CC BY 4.0)'}</div>`;
 
   function render() {
