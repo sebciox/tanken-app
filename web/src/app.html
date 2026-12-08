@@ -289,6 +289,15 @@ table.prices .sm { display: block; font-size: 11px; color: var(--muted); }
       </div>
       <p class="hint">Die kostenlose Preis-Schnittstelle liefert keinen Verlauf. Die App speichert deshalb jede abgerufene Preisänderung auf diesem Gerät (30 Tage). Je öfter du die App öffnest, desto vollständiger wird der Verlauf.</p>
 
+      <h2>Verbindungstest</h2>
+      <div class="card">
+        <div class="item">
+          <div class="sm">Prüft, ob die Datendienste von diesem Gerät aus erreichbar sind.</div>
+          <button class="btn secondary" id="btnNetTest" type="button">Verbindung testen</button>
+          <div id="netTest" style="margin-top:10px;font-size:13px;font-variant-numeric:tabular-nums"></div>
+        </div>
+      </div>
+
       <h2>Datenschutz</h2>
       <div class="card">
         <label class="item flex"><span>Standort vor dem Senden auf ca. 1 km runden</span><input id="roundCoords" type="checkbox"></label>
@@ -435,7 +444,7 @@ table.prices .sm { display: block; font-size: 11px; color: var(--muted); }
     const q = `[out:json][timeout:25];nwr["amenity"="fuel"](around:${Math.round(radKm * 1000)},${lat.toFixed(4)},${lng.toFixed(4)});out center tags 200;`;
     let j, lastErr;
     for (const server of OVERPASS) {
-      try { j = await getJSON(server + "?data=" + encodeURIComponent(q), { cache: "default" }, 10000); break; }
+      try { j = await getJSON(server + "?data=" + encodeURIComponent(q), { cache: "default", referrerPolicy: "strict-origin" }, 10000); break; }
       catch (e) { lastErr = e; }
     }
     if (!j) throw lastErr;
@@ -1015,6 +1024,29 @@ table.prices .sm { display: block; font-size: 11px; color: var(--muted); }
   $("onlyOpen").onchange = (e) => { S.onlyOpen = e.target.checked; saveS(); };
   $("roundCoords").onchange = (e) => { S.roundCoords = e.target.checked; saveS(); R.lastKey = null; };
   $("startMode").onchange = (e) => { S.startMode = e.target.value; saveS(); };
+  $("btnNetTest").onclick = async () => {
+    const out = $("netTest"), c = R.center || { lat: 51.4436, lng: 7.3352 };
+    const q = `[out:json][timeout:25];nwr["amenity"="fuel"](around:3000,${c.lat.toFixed(4)},${c.lng.toFixed(4)});out center tags 200;`;
+    const tests = [
+      ...OVERPASS.map((u) => [new URL(u).host, u + "?data=" + encodeURIComponent(q), { referrerPolicy: "strict-origin" }, (j) => `${(j.elements || []).length} Tankstellen`]),
+      ["nominatim.openstreetmap.org", `${NOMINATIM}?format=jsonv2&q=Tankstelle&limit=5&viewbox=${c.lng - 0.05},${c.lat + 0.03},${c.lng + 0.05},${c.lat - 0.03}&bounded=1`,
+        { referrerPolicy: "strict-origin" }, (j) => `${j.length} Treffer`],
+      ["tankerkoenig.de", `${API}list.php?lat=${c.lat.toFixed(2)}&lng=${c.lng.toFixed(2)}&rad=2&sort=dist&type=all&${keyParam() === "apikey=" ? "apikey=test" : keyParam()}`, {},
+        (j) => (j.ok ? `${(j.stations || []).length} Tankstellen` : "erreichbar, " + (j.message || "kein gültiger Schlüssel"))],
+    ];
+    $("btnNetTest").disabled = true;
+    out.innerHTML = tests.map(([h], i) => `<div id="nt${i}">⏳ ${esc(h)}</div>`).join("");
+    await Promise.all(tests.map(async ([host, url, opts, ok], i) => {
+      const t = performance.now();
+      try {
+        const j = await getJSON(url, { cache: "no-store", ...opts }, 20000);
+        $("nt" + i).innerHTML = `✅ ${esc(host)} – ${Math.round(performance.now() - t)} ms – ${esc(ok(j))}`;
+      } catch (e) {
+        $("nt" + i).innerHTML = `❌ ${esc(host)} – ${Math.round(performance.now() - t)} ms – ${esc(e.message)}`;
+      }
+    }));
+    $("btnNetTest").disabled = false;
+  };
   $("btnClearHistory").onclick = () => {
     if (!confirm("Gesamten gespeicherten Preisverlauf löschen?")) return;
     H = {}; store.set("history", H); render();
